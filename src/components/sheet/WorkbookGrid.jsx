@@ -10,8 +10,9 @@ const ROWNUM_WIDTH = 44
  *
  * columns: [{
  *   key, label, width, align ("left"|"right"|"center"),
- *   group: { id, label, tone ("master"|"period"|"date"|"identity"|"plain") },
- *   fill ("identity"|"bill"|"funds"|"total"), frozen (leading columns only),
+ *   group: { id, label, tone ("master"|"period"|"date"|"identity"|"bill"|"plain") },
+ *   fill ("navy"|"blue"|"identity"|"grey"|"bill"|"funds"|"total") behind the rows,
+ *   headFill (same names) behind the column's label, frozen (leading columns only),
  *   render(row, index) -> node, total(totals) -> node, title(row) -> string
  * }]
  * Consecutive columns sharing a group id get one coloured group header.
@@ -91,6 +92,7 @@ const WorkbookGrid = ({ columns, rows, getRowId, totals = null, emptyMessage = "
                 key={column.key}
                 className={cellClass(column, "wb-label")}
                 data-align={column.align || "left"}
+                data-fill={column.headFill || undefined}
                 style={{ width: column.width, ...frozenStyle(column) }}
                 title={column.hint || column.label}
               >

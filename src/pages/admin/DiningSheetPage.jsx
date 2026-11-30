@@ -38,33 +38,35 @@ const flagsOf = (entry) => {
 
 const Flags = ({ entry }) => flagsOf(entry).map((flag) => <span key={flag.code} className="wb-flag">{flag.code}</span>)
 
-const identityColumns = (group) => [
-  { key: "roll", label: "Roll No", width: 104, frozen: true, fill: "identity", group, render: (r) => r.rollNumber, value: (r) => r.rollNumber, total: () => "Total" },
-  { key: "name", label: "Name", width: 190, frozen: true, fill: "identity", group, render: (r) => r.name, value: (r) => r.name, title: (r) => r.email },
-  { key: "hostel", label: "Hostel", width: 96, fill: "identity", group, render: (r) => r.hostel, value: (r) => r.hostel },
-  { key: "room", label: "Room", width: 70, fill: "identity", group, render: (r) => [r.unit, r.room].filter(Boolean).join("-"), value: (r) => [r.unit, r.room].filter(Boolean).join("-") },
-  { key: "course", label: "Course", width: 80, fill: "identity", group, render: (r) => r.course, value: (r) => r.course },
-  { key: "dept", label: "Department", width: 150, fill: "identity", group, render: (r) => r.department, value: (r) => r.department },
+// fill/headFill: the master paints these navy; the period tabs light blue.
+const identityColumns = (group, fill = "identity", headFill) => [
+  { key: "roll", label: "Roll No", width: 104, frozen: true, fill, headFill, group, render: (r) => r.rollNumber, value: (r) => r.rollNumber, total: () => "Total" },
+  { key: "name", label: "Name", width: 190, frozen: true, fill, headFill, group, render: (r) => r.name, value: (r) => r.name, title: (r) => r.email },
+  { key: "hostel", label: "Hostel", width: 96, fill, headFill, group, render: (r) => r.hostel, value: (r) => r.hostel },
+  { key: "room", label: "Room", width: 70, fill, headFill, group, render: (r) => [r.unit, r.room].filter(Boolean).join("-"), value: (r) => [r.unit, r.room].filter(Boolean).join("-") },
+  { key: "course", label: "Course", width: 80, fill, headFill, group, render: (r) => r.course, value: (r) => r.course },
+  { key: "dept", label: "Department", width: 150, fill, headFill, group, render: (r) => r.department, value: (r) => r.department },
 ]
 
 const buildMasterColumns = (sheet) => {
-  const identity = { id: "identity", label: "Student", tone: "identity" }
+  const identity = { id: "identity", label: "Student", tone: "master" }
   const funds = { id: "funds", label: "Funds", tone: "master" }
   const bills = { id: "bills", label: "Bill per dining period", tone: "period" }
   const totals = { id: "totals", label: "Semester", tone: "master" }
   const sum = (field) => sheet.rows.reduce((acc, row) => acc + Number(row[field] || 0), 0)
   return [
-    ...identityColumns(identity),
-    { key: "institute", label: "Institute fee", width: 96, align: "right", fill: "funds", group: funds, render: (r) => money(r.instituteAmount), value: (r) => r.instituteAmount, total: () => money(sheet.summary.institute), totalValue: () => sheet.summary.institute },
-    { key: "hcu", label: "HCU", width: 86, align: "right", fill: "funds", group: funds, render: (r) => money(r.hcuAmount), value: (r) => r.hcuAmount, total: () => money(sheet.summary.hcu), totalValue: () => sheet.summary.hcu },
-    { key: "funds", label: "Total funds", width: 96, align: "right", fill: "funds", group: funds, render: (r) => money(r.funds), value: (r) => r.funds, total: () => money(sheet.summary.institute + sheet.summary.hcu), totalValue: () => sheet.summary.institute + sheet.summary.hcu },
+    ...identityColumns(identity, "navy", "navy"),
+    { key: "institute", label: "Institute fee", width: 112, align: "right", fill: "navy", headFill: "navy", group: funds, render: (r) => money(r.instituteAmount), value: (r) => r.instituteAmount, total: () => money(sheet.summary.institute), totalValue: () => sheet.summary.institute },
+    { key: "hcu", label: "HCU", width: 86, align: "right", fill: "navy", headFill: "navy", group: funds, render: (r) => money(r.hcuAmount), value: (r) => r.hcuAmount, total: () => money(sheet.summary.hcu), totalValue: () => sheet.summary.hcu },
+    { key: "funds", label: "Total funds", width: 112, align: "right", fill: "navy", headFill: "navy", group: funds, render: (r) => money(r.funds), value: (r) => r.funds, total: () => money(sheet.summary.institute + sheet.summary.hcu), totalValue: () => sheet.summary.institute + sheet.summary.hcu },
     ...sheet.periods.map((period) => ({
       key: `p-${period.id}`,
       label: `${rangeLabel(period.fromKey, period.toKey)} · ₹${period.dailyRate}`,
       hint: `${rangeLabel(period.fromKey, period.toKey)}: ${period.days} days at ₹${period.dailyRate}/day`,
       width: 124,
       align: "right",
-      fill: "bill",
+      fill: "blue",
+      headFill: "blue",
       group: bills,
       render: (r) => {
         const entry = r.periods[period.id]
@@ -80,15 +82,16 @@ const buildMasterColumns = (sheet) => {
       total: () => money(sheet.totals[period.id]?.amount),
       totalValue: () => sheet.totals[period.id]?.amount || 0,
     })),
-    { key: "bill", label: "Bill total", width: 100, align: "right", fill: "total", group: totals, render: (r) => money(r.billTotal), value: (r) => r.billTotal, total: () => money(sheet.summary.bills), totalValue: () => sheet.summary.bills },
-    { key: "todate", label: "Charged so far", width: 104, align: "right", group: totals, render: (r) => money(r.chargedToDate), value: (r) => r.chargedToDate, total: () => money(sum("chargedToDate")), totalValue: () => sum("chargedToDate") },
+    { key: "bill", label: "Bill total", width: 100, align: "right", fill: "navy", headFill: "navy", group: totals, render: (r) => money(r.billTotal), value: (r) => r.billTotal, total: () => money(sheet.summary.bills), totalValue: () => sheet.summary.bills },
+    { key: "todate", label: "Charged so far", width: 104, align: "right", fill: "navy", headFill: "navy", group: totals, render: (r) => money(r.chargedToDate), value: (r) => r.chargedToDate, total: () => money(sum("chargedToDate")), totalValue: () => sum("chargedToDate") },
     {
       key: "balance",
       label: "Balance",
       hint: "Total funds − bill total (for the whole semester)",
       width: 100,
       align: "right",
-      fill: "total",
+      fill: "navy",
+      headFill: "navy",
       group: totals,
       render: (r) => <span className={r.balance < 0 ? "wb-negative" : undefined}>{money(r.balance)}</span>,
       value: (r) => r.balance,
@@ -99,15 +102,15 @@ const buildMasterColumns = (sheet) => {
 }
 
 const TALLY = [
-  { field: "days", label: "Days", width: 50 },
-  { field: "longDays", label: "Long rebate", width: 62 },
-  { field: "shortDays", label: "Short rebate", width: 62 },
+  { field: "days", label: "Days", width: 60, fill: "identity" },
+  { field: "longDays", label: "Long rebate", width: 62, fill: "identity" },
+  { field: "shortDays", label: "Short rebate", width: 62, fill: "identity" },
   { field: "rebateDays", label: "Total rebate", width: 62 },
   { field: "payableDays", label: "Payable days", width: 64 },
 ]
 
 const buildPeriodColumns = (sheet, period) => {
-  const identity = { id: "identity", label: "Student", tone: "identity" }
+  const identity = { id: "identity", label: "Student", tone: "date" }
   const stay = { id: "stay", label: rangeLabel(period.fromKey, period.toKey), tone: "date" }
   const total = sheet.totals[period.id] || {}
   const columns = [
@@ -116,6 +119,8 @@ const buildPeriodColumns = (sheet, period) => {
       key: "caterer",
       label: "Caterer",
       width: 130,
+      fill: "grey",
+      headFill: "grey-head",
       group: stay,
       render: (r) => <>{r.periods[period.id]?.caterer}<Flags entry={r.periods[period.id]} /></>,
       title: (r) => flagsOf(r.periods[period.id]).map((flag) => flag.text).join("\n"),
@@ -127,6 +132,7 @@ const buildPeriodColumns = (sheet, period) => {
       key: "inmess",
       label: "In the mess",
       width: 118,
+      fill: "identity",
       group: stay,
       render: (r) => rangeLabel(r.periods[period.id]?.fromKey, r.periods[period.id]?.toKey),
       value: (r) => rangeLabel(r.periods[period.id]?.fromKey, r.periods[period.id]?.toKey),
@@ -138,7 +144,7 @@ const buildPeriodColumns = (sheet, period) => {
       id: `c-${caterer.id}`,
       label: caterer.name,
       title: `${caterer.name}: serves ${rangeLabel(caterer.fromKey, caterer.toKey)} (${caterer.days} days)`,
-      tone: "period",
+      tone: "plain",
     }
     const part = (r) => r.periods[period.id]?.byCaterer?.[caterer.id]
     const catererTotal = total.byCaterer?.[caterer.id] || {}
@@ -147,6 +153,7 @@ const buildPeriodColumns = (sheet, period) => {
       label: tally.label,
       width: tally.width,
       align: "center",
+      fill: tally.fill,
       group,
       render: (r) => (part(r) ? count(part(r)[tally.field]) : ""),
       value: (r) => (part(r) ? part(r)[tally.field] : ""),
@@ -167,13 +174,12 @@ const buildPeriodColumns = (sheet, period) => {
     })
   })
 
-  const student = { id: "student", label: "Student total", tone: "master" }
+  const student = { id: "student", label: "Student total", tone: "bill" }
   TALLY.forEach((tally) => columns.push({
     key: `t-${tally.field}`,
     label: tally.label,
     width: tally.width,
     align: "center",
-    fill: "total",
     group: student,
     render: (r) => count(r.periods[period.id]?.[tally.field]),
     value: (r) => r.periods[period.id]?.[tally.field] ?? "",
@@ -220,17 +226,23 @@ const toCsv = (columns, rows) => {
 }
 
 // Excel 2003 XML workbook: every tab as a sheet, with the workbook's fills.
+// [background, text]: the workbook's own colours (see WorkbookGrid.css).
 const XLS_FILLS = {
-  identity: "#D0DFE6",
-  bill: "#E8E8E8",
-  funds: "#E6EBF0",
-  total: "#F4F6F8",
+  navy: ["#215F9A", "#FFFFFF"],
+  blue: ["#4E95D9", "#FFFFFF"],
+  identity: ["#C1E5F5", "#000000"],
+  grey: ["#A6A6A6", "#000000"],
+  "grey-head": ["#D9D9D9", "#000000"],
+  bill: ["#E8E8E8", "#000000"],
+  funds: ["#E6EBF0", "#000000"],
+  total: ["#F4F6F8", "#000000"],
 }
 const XLS_TONES = {
-  master: ["#4A5E70", "#FFFFFF"],
-  period: ["#8794A0", "#0E2841"],
-  date: ["#0B77A0", "#FFFFFF"],
-  identity: ["#4F8AA6", "#FFFFFF"],
+  master: ["#215F9A", "#FFFFFF"],
+  period: ["#4E95D9", "#FFFFFF"],
+  date: ["#0B76A0", "#FFFFFF"],
+  identity: ["#0B76A0", "#FFFFFF"],
+  bill: ["#E8E8E8", "#000000"],
   plain: ["#F2F2F2", "#1F2328"],
 }
 const xmlEscape = (value) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
@@ -242,7 +254,8 @@ const toXls = (tabs) => {
     `<Style ss:ID="label"><Font ss:FontName="Aptos Narrow" ss:Bold="1"/><Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/><Alignment ss:WrapText="1" ss:Vertical="Bottom"/></Style>`,
     `<Style ss:ID="foot"><Font ss:FontName="Aptos Narrow" ss:Bold="1"/><Interior ss:Color="#F2F2F2" ss:Pattern="Solid"/></Style>`,
     ...Object.entries(XLS_TONES).map(([tone, [bg, fg]]) => `<Style ss:ID="g-${tone}"><Font ss:FontName="Aptos Narrow" ss:Bold="1" ss:Color="${fg}"/><Interior ss:Color="${bg}" ss:Pattern="Solid"/><Alignment ss:Horizontal="Center"/></Style>`),
-    ...Object.entries(XLS_FILLS).map(([fill, bg]) => `<Style ss:ID="f-${fill}"><Font ss:FontName="Aptos Narrow"/><Interior ss:Color="${bg}" ss:Pattern="Solid"/></Style>`),
+    ...Object.entries(XLS_FILLS).map(([fill, [bg, fg]]) => `<Style ss:ID="f-${fill}"><Font ss:FontName="Aptos Narrow" ss:Color="${fg}"/><Interior ss:Color="${bg}" ss:Pattern="Solid"/></Style>`),
+    ...Object.entries(XLS_FILLS).map(([fill, [bg, fg]]) => `<Style ss:ID="l-${fill}"><Font ss:FontName="Aptos Narrow" ss:Bold="1" ss:Color="${fg}"/><Interior ss:Color="${bg}" ss:Pattern="Solid"/><Alignment ss:WrapText="1" ss:Vertical="Bottom"/></Style>`),
   ]
   const cell = (value, style) => {
     const isNumber = typeof value === "number" && Number.isFinite(value)
@@ -260,7 +273,7 @@ const toXls = (tabs) => {
       }
     })
     const head1 = `<Row>${groupRow.map((g) => `<Cell ss:StyleID="g-${g.tone}"${g.span > 1 ? ` ss:MergeAcross="${g.span - 1}"` : ""}><Data ss:Type="String">${xmlEscape(g.label)}</Data></Cell>`).join("")}</Row>`
-    const head2 = `<Row>${columns.map((column) => cell(column.label, "label")).join("")}</Row>`
+    const head2 = `<Row>${columns.map((column) => cell(column.label, column.headFill ? `l-${column.headFill}` : "label")).join("")}</Row>`
     const body = rows.map((row) => `<Row>${columns.map((column) => cell(column.value ? column.value(row) : "", column.fill ? `f-${column.fill}` : null)).join("")}</Row>`).join("")
     const foot = `<Row>${columns.map((column) => cell(column.totalValue ? column.totalValue() : column.key === "roll" ? "Total" : "", "foot")).join("")}</Row>`
     const widths = columns.map((column) => `<Column ss:Width="${Math.round((column.width || 90) * 0.75)}"/>`).join("")

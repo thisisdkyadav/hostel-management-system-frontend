@@ -1,0 +1,316 @@
+/*
+ * Semester board (Admin + Dining Office). Built on the rebate board's frame
+ * (RebateBoard.css: .rb, .rb-side, .rb-row, .rb-console, .rc…); this file only
+ * adds what the semester needs: the funds-used bar on rows, the dining-period
+ * strip in the console, and the student card's meter, ledger and history.
+ */
+
+.sb-states {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.sb-neg {
+  color: var(--color-danger-text) !important;
+}
+
+/* Funds used so far, under each row. */
+.sb-used {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--color-bg-tertiary) 55%, var(--color-border-primary));
+  overflow: hidden;
+}
+.sb-used i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--t);
+}
+
+/* Console tiles hold money: keep "₹5.78 Cr" on one line. */
+.sb-tiles .rb-tile b {
+  font-size: clamp(1rem, 2.7cqi, 1.4rem);
+  white-space: nowrap;
+}
+
+/* Console: dining periods side by side, each as wide as its days. */
+.sb-periods {
+  display: flex;
+  gap: 4px;
+  min-height: 48px;
+}
+.sb-periods button {
+  position: relative;
+  flex-basis: 0;
+  min-width: 0;
+  padding: 0;
+  border: var(--border-1) solid var(--rb-line);
+  border-radius: var(--radius-md);
+  background: color-mix(in oklab, white 5%, transparent);
+  color: var(--rb-fg);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+.sb-periods button:hover {
+  background: color-mix(in oklab, white 11%, transparent);
+}
+.sb-periods button[data-now] {
+  border-color: color-mix(in oklab, var(--rb-glow) 70%, transparent);
+  box-shadow: 0 0 12px -2px color-mix(in oklab, var(--rb-glow) 60%, transparent);
+}
+.sb-periods[data-picked] button:not([aria-pressed="true"]) {
+  opacity: 0.55;
+}
+.sb-periods button[aria-pressed="true"] {
+  border-color: var(--rb-fg);
+  box-shadow: inset 0 0 0 1px var(--rb-fg);
+}
+.sb-periods__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--rb-glow) 22%, transparent), color-mix(in oklab, var(--rb-glow) 42%, transparent));
+}
+.sb-periods__fill[data-edge] {
+  border-right: 2px solid color-mix(in oklab, var(--rb-glow) 80%, transparent);
+}
+.sb-periods__text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  line-height: 1.15;
+}
+.sb-periods__text b {
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sb-periods__text small {
+  color: var(--rb-fg-dim);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* The student card. */
+.sb-card {
+  --rc-t: var(--t);
+  --rc-tint: var(--t-bg);
+}
+.sb-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: var(--spacing-3);
+  border: var(--border-1) solid var(--color-border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-primary);
+  box-shadow: var(--shadow-sm);
+}
+.sb-meter__cap,
+.sb-meter__legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px var(--spacing-3);
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.sb-meter__cap b {
+  color: var(--color-text-heading);
+}
+.sb-meter__legend {
+  justify-content: flex-start;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+.sb-meter__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-meter__bar {
+  position: relative;
+  height: 12px;
+  border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--color-bg-tertiary) 55%, var(--color-border-primary));
+  overflow: hidden;
+}
+.sb-meter__bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+}
+.sb-meter__now,
+.sb-key--now {
+  background: var(--t);
+}
+.sb-meter__end,
+.sb-key--end {
+  background: repeating-linear-gradient(135deg, color-mix(in oklab, var(--color-text-muted) 45%, transparent) 0 3px, transparent 3px 6px);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-text-muted) 45%, transparent);
+}
+.sb-key {
+  display: inline-block;
+  width: 14px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+
+.sb-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sb-block h3 {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.sb-quiet {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.sb-ledger-wrap {
+  border: var(--border-1) solid var(--color-border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-primary);
+  box-shadow: var(--shadow-sm);
+  overflow-x: auto;
+}
+.sb-ledger {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+}
+.sb-ledger th,
+.sb-ledger td {
+  padding: 7px var(--spacing-3);
+  border-bottom: var(--border-1) solid var(--color-border-light);
+  color: var(--color-text-heading);
+  text-align: left;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.sb-ledger thead th {
+  padding-block: 6px;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sb-ledger tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.sb-ledger tbody th {
+  font-weight: var(--font-weight-semibold);
+}
+.sb-ledger small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: normal;
+}
+.sb-ledger .sb-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.sb-ledger tr[data-now] > * {
+  background: var(--color-primary-bg);
+}
+.sb-ledger tr[data-now] th {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+.sb-ledger tr[data-upcoming] > * {
+  color: var(--color-text-secondary);
+}
+.sb-minus {
+  color: var(--color-success-text);
+}
+
+.sb-history {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: var(--border-1) solid var(--color-border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-primary);
+  list-style: none;
+}
+.sb-history li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto;
+  gap: var(--spacing-3);
+  align-items: baseline;
+  padding: 7px var(--spacing-3);
+  font-size: var(--font-size-sm);
+}
+.sb-history li + li {
+  border-top: var(--border-1) solid var(--color-border-light);
+}
+.sb-history__amount {
+  color: var(--t-text);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+.sb-history__what {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sb-history__what b {
+  color: var(--color-text-heading);
+}
+.sb-history small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.sb-none {
+  flex: none;
+  padding: var(--spacing-6);
+}
+.sb-none button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font: inherit;
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+@container rbcard (max-width: 560px) {
+  .sb-history li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .sb-history__what {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+@media (max-height: 820px) {
+  .sb-periods {
+    min-height: 40px;
+  }
+  .sb-periods__text {
+    padding-block: 5px;
+  }
+}

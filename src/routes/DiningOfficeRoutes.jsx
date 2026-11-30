@@ -15,7 +15,7 @@ const CaterersPage = lazy(() => import("../pages/admin/CaterersPage"))
 const DiningPeriodsPage = lazy(() => import("../pages/admin/DiningPeriodsPage"))
 const DiningRebatesPage = lazy(() => import("../pages/admin/DiningRebatesPage"))
 const DiningBillingPage = lazy(() => import("../pages/admin/DiningBillingPage"))
-const DiningBillingDetailPage = lazy(() => import("../pages/admin/DiningBillingDetailPage"))
+const DiningSemesterBoardPage = lazy(() => import("../pages/admin/DiningSemesterBoardPage"))
 const DiningSheetPage = lazy(() => import("../pages/admin/DiningSheetPage"))
 const BillingCyclesPage = lazy(() => import("../pages/admin/BillingCyclesPage"))
 // The caterer Meal Records and Live Feed, across every caterer.
@@ -53,8 +53,9 @@ const DiningOfficeRoutes = () => (
           <Route path="bio-photos" element={guardRoute("route.admin.diningBioPhotos", <DiningBioPhotosPage />)} />
           <Route path="scanner-users" element={guardRoute("route.admin.diningScannerUsers", <DiningScannerUsersPage />)} />
           <Route path="dining-rebates" element={guardRoute("route.admin.diningRebates", <DiningRebatesPage />)} />
-          <Route path="dining-billing" element={guardRoute("route.admin.diningBilling", <DiningBillingPage />)} />
-          <Route path="dining-billing/:billingPeriodId" element={guardRoute("route.admin.diningBilling", <DiningBillingDetailPage />)} />
+          <Route path="dining-billing" element={guardRoute("route.admin.diningBilling", <DiningSemesterBoardPage />)} />
+          <Route path="dining-billing/all" element={guardRoute("route.admin.diningBilling", <DiningBillingPage />)} />
+          <Route path="dining-billing/:billingPeriodId" element={guardRoute("route.admin.diningBilling", <DiningSemesterBoardPage />)} />
           <Route path="dining-billing/:billingPeriodId/sheet" element={guardRoute("route.admin.diningBilling", <DiningSheetPage />)} />
           <Route path="billing-cycles" element={guardRoute("route.admin.diningBilling", <BillingCyclesPage />)} />
           <Route path="billing-cycles/:periodId" element={guardRoute("route.admin.diningBilling", <BillingCyclesPage />)} />

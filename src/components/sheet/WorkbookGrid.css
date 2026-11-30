@@ -3,9 +3,14 @@
  * workbook (Aptos Narrow, coloured column groups, frozen identity columns,
  * tabs along the bottom). Used by the Dining Sheet.
  *
- * Fills follow the workbook's theme: dk2 #0E2841 tinted for the group headers,
- * accent1 #156082 (+80%) behind identity cells, lt2 #E8E8E8 behind bill
- * columns, accent4 #0F9ED5 (−25%) for date headers.
+ * Fills are the workbook's own (its Office theme, tints resolved):
+ *   FINAL MASTER  dk2 #0E2841 +25% = #215F9A (student, fee and balance columns)
+ *                 dk2 #0E2841 +50% = #4E95D9 (one column per dining period)
+ *                 both with white text, header and rows alike;
+ *   period tabs   accent4 #0F9ED5 −25% = #0B76A0 (date header, white text),
+ *                 accent1 #156082 +80% = #C1E5F5 behind the rows,
+ *                 lt1 −35% #A6A6A6 caterer column, lt2 #E8E8E8 bills.
+ * The navy/blue fills keep their exact colours in dark mode too.
  */
 
 :is(.wb, .wb-tabs) {
@@ -19,21 +24,30 @@
   --wb-rownum-bg: #f2f2f2;
   --wb-hover: #fff6d6;
 
-  --wb-tone-master-bg: #4a5e70;
-  --wb-tone-master-text: #ffffff;
-  --wb-tone-period-bg: #8794a0;
-  --wb-tone-period-text: #0e2841;
-  --wb-tone-date-bg: #0b77a0;
-  --wb-tone-date-text: #ffffff;
-  --wb-tone-identity-bg: #4f8aa6;
-  --wb-tone-identity-text: #ffffff;
+  --wb-navy: #215f9a;
+  --wb-blue: #4e95d9;
+  --wb-date: #0b76a0;
+  --wb-on-dark: #ffffff;
 
-  --wb-fill-identity: #d0dfe6;
+  --wb-tone-master-bg: var(--wb-navy);
+  --wb-tone-master-text: var(--wb-on-dark);
+  --wb-tone-period-bg: var(--wb-blue);
+  --wb-tone-period-text: var(--wb-on-dark);
+  --wb-tone-date-bg: var(--wb-date);
+  --wb-tone-date-text: var(--wb-on-dark);
+  --wb-tone-identity-bg: var(--wb-date);
+  --wb-tone-identity-text: var(--wb-on-dark);
+  --wb-tone-bill-bg: #e8e8e8;
+  --wb-tone-bill-text: #000000;
+
+  --wb-fill-identity: #c1e5f5;
+  --wb-fill-grey: #a6a6a6;
+  --wb-fill-grey-head: #d9d9d9;
   --wb-fill-bill: #e8e8e8;
   --wb-fill-funds: #e6ebf0;
   --wb-fill-total: #f4f6f8;
   --wb-negative: #c00000;
-  --wb-flag: #0b77a0;
+  --wb-flag: #0b76a0;
 }
 
 .wb {
@@ -57,16 +71,12 @@
   --wb-rownum-bg: #1f2327;
   --wb-hover: #2c2a1f;
 
-  --wb-tone-master-bg: #2b3d50;
-  --wb-tone-master-text: #e6edf3;
-  --wb-tone-period-bg: #3a4b5c;
-  --wb-tone-period-text: #e6edf3;
-  --wb-tone-date-bg: #0b5f80;
-  --wb-tone-date-text: #e6edf3;
-  --wb-tone-identity-bg: #1f4a5e;
-  --wb-tone-identity-text: #e6edf3;
+  --wb-tone-bill-bg: #2e3236;
+  --wb-tone-bill-text: #d9dee3;
 
   --wb-fill-identity: #15303c;
+  --wb-fill-grey: #3a3f45;
+  --wb-fill-grey-head: #2e3338;
   --wb-fill-bill: #262626;
   --wb-fill-funds: #1d2833;
   --wb-fill-total: #1e2226;
@@ -112,6 +122,14 @@
 .wb-cell[data-fill="bill"] { background: var(--wb-fill-bill); }
 .wb-cell[data-fill="funds"] { background: var(--wb-fill-funds); }
 .wb-cell[data-fill="total"] { background: var(--wb-fill-total); font-weight: 600; }
+.wb-cell[data-fill="grey"] { background: var(--wb-fill-grey); }
+.wb-cell[data-fill="grey-head"] { background: var(--wb-fill-grey-head); }
+/* The master's navy and blue cells: white text, like the workbook. */
+.wb-cell[data-fill="navy"] { background: var(--wb-navy); color: var(--wb-on-dark); border-color: rgb(255 255 255 / 0.22); }
+.wb-cell[data-fill="blue"] { background: var(--wb-blue); color: var(--wb-on-dark); border-color: rgb(255 255 255 / 0.28); }
+.wb-cell:is([data-fill="navy"], [data-fill="blue"]) .wb-negative { color: #ffd1cc; }
+.wb-cell:is([data-fill="navy"], [data-fill="blue"]) .wb-muted { color: rgb(255 255 255 / 0.7); }
+.wb-cell:is([data-fill="navy"], [data-fill="blue"]) .wb-flag { color: var(--wb-navy); background: var(--wb-on-dark); }
 
 .wb-frozen {
   position: sticky;
@@ -132,6 +150,7 @@
 .wb-group[data-tone="period"] { background: var(--wb-tone-period-bg); color: var(--wb-tone-period-text); }
 .wb-group[data-tone="date"] { background: var(--wb-tone-date-bg); color: var(--wb-tone-date-text); }
 .wb-group[data-tone="identity"] { background: var(--wb-tone-identity-bg); color: var(--wb-tone-identity-text); }
+.wb-group[data-tone="bill"] { background: var(--wb-tone-bill-bg); color: var(--wb-tone-bill-text); }
 .wb-group[data-tone="plain"] { background: var(--wb-head-bg); color: var(--wb-head-text); }
 
 .wb-label {
@@ -164,6 +183,7 @@
   left: 0;
 }
 .wb-body .wb-row:hover .wb-cell { background-image: linear-gradient(var(--wb-hover), var(--wb-hover)); }
+.wb-body .wb-row:hover .wb-cell:is([data-fill="navy"], [data-fill="blue"]) { background-image: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.16)); }
 
 .wb-foot {
   position: sticky;

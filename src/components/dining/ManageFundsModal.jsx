@@ -16,11 +16,11 @@ const blankOne = { rollNumber: "", amount: "", reference: "", paidOn: "", note: 
  * a payment reference). One student by hand, or many from a CSV.
  * Conditional-mounted so each open starts fresh (no reset effect).
  */
-const ManageFundsModal = ({ isOpen, onClose, onSubmit, initialFund = "institute" }) => {
+const ManageFundsModal = ({ isOpen, onClose, onSubmit, initialFund = "institute", initialRoll = "" }) => {
   const [fund, setFund] = useState(initialFund)
   const [mode, setMode] = useState("add")
   const [method, setMethod] = useState("one")
-  const [one, setOne] = useState(blankOne)
+  const [one, setOne] = useState({ ...blankOne, rollNumber: initialRoll })
   const [entries, setEntries] = useState([])
   const [error, setError] = useState("")
   const [report, setReport] = useState(null)

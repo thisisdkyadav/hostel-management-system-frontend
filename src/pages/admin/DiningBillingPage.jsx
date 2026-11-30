@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { Alert, Button, ConfirmDialog, EmptyState, Grid, Heading, HStack, Page, SearchInput, StatCards, Text } from "hzero"
-import { Archive, ArchiveRestore, ArrowRight, Pencil, Plus, Sheet, Users, Wallet } from "lucide-react"
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Pencil, Plus, Sheet, Users, Wallet } from "lucide-react"
 import PageHeader from "../../components/common/PageHeader"
 import { adminApi } from "../../service"
 import CapacityBar from "@/components/dining/CapacityBar"
@@ -177,7 +177,10 @@ const DiningBillingPage = () => {
   return (
     <>
       <Page>
-        <PageHeader title="Semesters">
+        <PageHeader title="All Semesters">
+          <Button variant="secondary" onClick={() => navigate(billingBase)}>
+            <ArrowLeft size={18} /> Back
+          </Button>
           <Button variant="secondary" onClick={handleArchiveToggle}>
             {fetchArchive ? <ArchiveRestore size={18} /> : <Archive size={18} />}
             {fetchArchive ? "Show Active" : "Show Archived"}
