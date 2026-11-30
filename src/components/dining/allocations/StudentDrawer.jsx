@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Alert, Avatar, Button, Drawer, DetailSection, InfoRow, Select, Skeleton, StatusBadge, useConfirm, useToast } from "hzero"
+import { Alert, Avatar, Button, Drawer, DetailSection, InfoRow, Input, Select, Skeleton, StatusBadge, useConfirm, useToast } from "hzero"
 import { ArrowRightLeft, Banknote, CalendarClock, History, ShieldCheck, Tags, UserRound, UserMinus, Utensils } from "lucide-react"
 import { queryKeys } from "@/lib/query"
 import { adminApi, diningAllocationsApi, diningTagsApi } from "@/service"
@@ -80,6 +80,9 @@ const DrawerBody = ({ student, tags, period, slots, caterers, palette, canManage
   const confirm = useConfirm()
   const { toast } = useToast()
   const [target, setTarget] = useState("")
+  // Move from this day (earlier days stay with the current caterer); stop after this day.
+  const [moveDay, setMoveDay] = useState(() => toDayKey(new Date()))
+  const [lastDay, setLastDay] = useState(() => toDayKey(new Date()))
   const mealPalette = useMemo(() => mealPaletteFor(slots), [slots])
 
   const others = caterers.filter((caterer) => caterer.id !== student.caterer?.id)
@@ -88,9 +91,9 @@ const DrawerBody = ({ student, tags, period, slots, caterers, palette, canManage
   const refresh = () => queryClient.invalidateQueries({ queryKey: queryKeys.diningAllocations.all })
 
   const move = useMutation({
-    mutationFn: ({ catererId, force }) => adminApi.assignDiningAllocation(period.id, { studentUserId: student.id, catererId, force }),
-    onSuccess: async (res) => {
-      toast.success(res?.message || `Moved ${student.name || student.rollNumber}`)
+    mutationFn: ({ catererId, force }) => adminApi.assignDiningAllocation(period.id, { studentUserId: student.id, catererId, force, effectiveDate: moveDay }),
+    onSuccess: async () => {
+      toast.success(`Moved ${student.name || student.rollNumber} from ${formatDayMonth(moveDay)}`)
       await refresh()
     },
   })
@@ -110,9 +113,11 @@ const DrawerBody = ({ student, tags, period, slots, caterers, palette, canManage
     onError: (error) => toast.error(getErrorMessage(error, "Unable to mark the student as registered.")),
   })
   const remove = useMutation({
-    mutationFn: () => adminApi.removeDiningAllocation(period.id, student.id),
-    onSuccess: async () => {
-      toast.success(`Removed ${student.name || student.rollNumber} from this period`)
+    mutationFn: () => adminApi.removeDiningAllocation(period.id, student.id, { lastDay }),
+    onSuccess: async (res) => {
+      toast.success(res?.stopped
+        ? `Stopped ${student.name || student.rollNumber}: charged up to ${formatDayMonth(res.lastDay)}`
+        : `Removed ${student.name || student.rollNumber} from this period`)
       await refresh()
       onClose()
     },
@@ -150,9 +155,9 @@ const DrawerBody = ({ student, tags, period, slots, caterers, palette, canManage
 
   const runRemove = async () => {
     const ok = await confirm({
-      title: "Remove from this period?",
-      message: `${student.name || student.rollNumber} will no longer be allocated to ${student.caterer?.name} for ${periodRange(period.startDate, period.endDate)}.`,
-      confirmText: "Remove",
+      title: "Stop in this period?",
+      message: `${student.name || student.rollNumber} is charged up to and including ${formatDayMonth(lastDay)}, and nothing after. If that is before their first day, they are removed from ${periodRange(period.startDate, period.endDate)}.`,
+      confirmText: "Stop",
       isDestructive: true,
     })
     if (ok) remove.mutate()
@@ -294,14 +299,18 @@ const DrawerBody = ({ student, tags, period, slots, caterers, palette, canManage
                 options={others.map((caterer) => ({ value: caterer.id, label: `${caterer.name} (${caterer.allocated}/${caterer.capacity})` }))}
                 aria-label="Move to caterer"
               />
-              <Button variant="secondary" onClick={() => runMove(moveTo)} loading={move.isPending} disabled={!moveTo || remove.isPending}>
+              <Input type="date" value={moveDay} onChange={(event) => setMoveDay(event.target.value)} aria-label="Move from" title="Move from this day" />
+              <Button variant="secondary" onClick={() => runMove(moveTo)} loading={move.isPending} disabled={!moveTo || !moveDay || remove.isPending}>
                 <ArrowRightLeft size={16} /> Move
               </Button>
             </div>
           )}
-          <Button variant="danger" onClick={runRemove} loading={remove.isPending} disabled={move.isPending}>
-            <UserMinus size={16} /> Remove from period
-          </Button>
+          <div className="al-move">
+            <Input type="date" value={lastDay} onChange={(event) => setLastDay(event.target.value)} aria-label="Last day" title="Last day in the mess" />
+            <Button variant="danger" onClick={runRemove} loading={remove.isPending} disabled={!lastDay || move.isPending}>
+              <UserMinus size={16} /> Stop after this day
+            </Button>
+          </div>
         </DetailSection>
       )}
     </div>

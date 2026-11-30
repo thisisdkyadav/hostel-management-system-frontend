@@ -103,7 +103,7 @@ const styles = {
     container: {
         display: "flex",
         flexDirection: "column",
-        height: "100vh",
+        height: "100%",
         backgroundColor: "var(--color-bg-page)",
         overflow: "hidden",
     },

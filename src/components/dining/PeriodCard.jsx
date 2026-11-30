@@ -62,6 +62,11 @@ const PeriodCard = ({ period, onView, onEdit, onManage }) => (
           <CalendarClock size={16} style={{ color: "var(--color-primary)", flexShrink: 0 }} />
           <span>{formatDateRange(period.startDate, period.endDate)}</span>
         </HStack>
+        {period.semester?.name && (
+          <Text as="div" size="xs" color="muted" style={{ marginTop: "var(--spacing-1)" }}>
+            {period.semester.name}{period.requireFunds ? " · funds required" : ""}
+          </Text>
+        )}
         <HStack align="center" gap="var(--spacing-1-5)" size="sm" color="muted" style={{ marginTop: "var(--spacing-1-5)" }}>
           <Users size={14} />
           <span>

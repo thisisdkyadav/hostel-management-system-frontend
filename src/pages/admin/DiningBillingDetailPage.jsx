@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { useLocation, useNavigate, useParams } from "react-router-dom"
 import { Alert, Button, DataTable, EmptyState, HStack, InfoRow, LoadingState, Modal, Page, SearchInput, StatCards, StatusBadge, Surface, Text, VStack } from "hzero"
-import { ArrowLeft, Upload, Users, Wallet } from "lucide-react"
+import { ArrowLeft, Sheet, Upload, Users, Wallet } from "lucide-react"
 import PageHeader from "../../components/common/PageHeader"
 import { adminApi } from "../../service"
 import ManageFundsModal from "@/components/dining/ManageFundsModal"
@@ -12,6 +12,7 @@ import {
   formatClearance,
   formatCurrency,
   formatDateRange,
+  fundLabel,
 } from "@/components/dining/diningBillingHelpers"
 
 const CLEARANCE_FILTERS = [
@@ -20,35 +21,88 @@ const CLEARANCE_FILTERS = [
   { id: "dues", label: "Dues" },
 ]
 
-const emptySummary = { totalAllocated: 0, totalCharged: 0, totalBalance: 0, studentCount: 0, duesCount: 0 }
+const emptySummary = { totalInstitute: 0, totalHcu: 0, totalAllocated: 0, totalCharged: 0, totalProjected: 0, totalBalance: 0, studentCount: 0, duesCount: 0 }
 
-const BreakdownModal = ({ account, onClose }) => {
+const shortDay = (key) => (key ? new Date(`${key}T00:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "")
+
+const FundHistory = ({ billingPeriodId, studentUserId }) => {
+  const [state, setState] = useState({ loading: true, rows: [], error: "" })
+  useEffect(() => {
+    let live = true
+    adminApi.getBillingAccountHistory(billingPeriodId, studentUserId)
+      .then((res) => live && setState({ loading: false, rows: res?.adjustments || [], error: "" }))
+      .catch(() => live && setState({ loading: false, rows: [], error: "Unable to load the fund history." }))
+    return () => { live = false }
+  }, [billingPeriodId, studentUserId])
+  if (state.loading) return <Text size="xs" color="muted">Loading history…</Text>
+  if (state.error) return <Text size="xs" color="danger">{state.error}</Text>
+  if (state.rows.length === 0) return <Text size="xs" color="muted">No fund changes yet.</Text>
+  return (
+    <VStack gap={1}>
+      {state.rows.map((row, index) => (
+        <HStack key={`${row.performedAt}-${index}`} justify="between" gap={3} size="xs">
+          <Text as="span" size="xs" color="secondary">
+            {fundLabel(row.fund)} · {row.mode === "set" ? "set to" : row.mode === "deduct" ? "−" : "+"}{formatCurrency(row.amount)}
+            {row.reference ? ` · ${row.reference}` : ""}
+            {row.paidOn ? ` · paid ${new Date(row.paidOn).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}
+            {row.note ? ` · ${row.note}` : ""}
+          </Text>
+          <Text as="span" size="xs" color="muted" style={{ whiteSpace: "nowrap" }}>
+            {row.performedBy ? `${row.performedBy}, ` : ""}{row.performedAt ? new Date(row.performedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : ""}
+          </Text>
+        </HStack>
+      ))}
+    </VStack>
+  )
+}
+
+const BreakdownModal = ({ account, billingPeriodId, onClose }) => {
   if (!account) return null
   return (
-    <Modal isOpen={Boolean(account)} onClose={onClose} title={`${account.rollNumber || "Student"} — charge breakdown`} width={620}>
+    <Modal isOpen={Boolean(account)} onClose={onClose} title={`${account.rollNumber || "Student"}: funds and charges`} width={660}>
       <VStack gap="large">
         <HStack gap={3} justify="between" wrap>
-          <Text as="span" size="sm" color="muted">
-            {account.name || "—"} · Allocated <Text as="strong" color="secondary">{formatCurrency(account.allocatedAmount)}</Text>
-          </Text>
+          <Text as="span" size="sm" color="muted">{account.name || "—"}</Text>
           <StatusBadge status={formatClearance(account.clearance)} tone={clearanceTone(account.clearance)} />
         </HStack>
 
+        <Surface bg="secondary" padding={3} radius="lg" border="1px solid var(--color-border-primary)">
+          <InfoRow label="Institute fund" value={formatCurrency(account.instituteAmount)} />
+          <InfoRow label="HCU fund" value={formatCurrency(account.hcuAmount)} />
+          <InfoRow label="Charged so far" value={`− ${formatCurrency(account.totalCharged)}`} />
+          <InfoRow label="Balance today" value={<Text as="strong" color={account.balance < 0 ? "var(--color-danger)" : "secondary"}>{formatCurrency(account.balance)}</Text>} />
+          <InfoRow label="Balance at the end" value={formatCurrency(account.projectedBalance)} />
+        </Surface>
+
         {account.perPeriod.length === 0 ? (
-          <Alert type="info" icon>No charges yet — the student isn&apos;t allocated to any dining period in this mess fee period, or none have started.</Alert>
+          <Alert type="info" icon>No charges: the student isn&apos;t allocated in any dining period of this semester.</Alert>
         ) : (
           <VStack gap={2}>
             {account.perPeriod.map((row) => (
               <Surface bg="secondary" padding={3} radius="lg" border="1px solid var(--color-border-primary)" key={row.periodId}>
                 <InfoRow label={formatDateRange(row.startDate, row.endDate)} value={formatCurrency(row.amount)} style={{ marginBottom: "var(--spacing-1)" }} />
-                <Text as="span" size="xs" color="muted">
-                  {row.chargeableDays} chargeable day{row.chargeableDays === 1 ? "" : "s"} × {formatCurrency(row.dailyRate)}
-                  {" · "}{row.totalDays} elapsed − {row.rebateDays} on rebate
+                <Text as="div" size="xs" color="muted">
+                  In the mess {shortDay(row.fromKey)} – {shortDay(row.toKey)}: {row.totalDays} day{row.totalDays === 1 ? "" : "s"}
+                  {row.rebateDays > 0 ? ` − ${row.rebateDays} on rebate (${row.longRebateDays} long, ${row.shortRebateDays} short)` : ""}
+                  {` = ${row.chargeableDays} × ${formatCurrency(row.dailyRate)}`}
                 </Text>
+                <Text as="div" size="xs" color="muted">
+                  So far: {row.toDate.chargeableDays} day{row.toDate.chargeableDays === 1 ? "" : "s"}, {formatCurrency(row.toDate.amount)}
+                </Text>
+                {row.byCaterer.length > 1 && (
+                  <Text as="div" size="xs" color="muted">
+                    {row.byCaterer.map((part) => `${part.catererName} ${shortDay(part.fromKey)}–${shortDay(part.toKey)}: ${formatCurrency(part.amount)}`).join(" · ")}
+                  </Text>
+                )}
               </Surface>
             ))}
           </VStack>
         )}
+
+        <div>
+          <Text size="sm" weight="semibold" color="secondary" style={{ margin: "0 0 var(--spacing-2)" }}>Fund history</Text>
+          <FundHistory billingPeriodId={billingPeriodId} studentUserId={account.studentUserId} />
+        </div>
       </VStack>
     </Modal>
   )
@@ -104,25 +158,26 @@ const DiningBillingDetailPage = () => {
 
   const summary = billingPeriod?.summary ? { ...emptySummary, ...billingPeriod.summary } : emptySummary
 
-  const handleManageFunds = async (mode, entries) => {
-    const result = await adminApi.bulkUpdateBillingAccounts(billingPeriodId, { mode, entries })
+  const handleManageFunds = async ({ fund, mode, entries }) => {
+    const result = await adminApi.bulkUpdateBillingAccounts(billingPeriodId, { fund, mode, entries })
     setFeedback({ type: "success", message: result?.message || "Funds updated." })
     await fetchAccounts({ silent: true })
     return result
   }
 
   const stats = [
-    { title: "Allocated", value: formatCurrency(summary.totalAllocated), subtitle: "Total credit", icon: <Wallet size={20} />, color: "var(--color-primary)" },
-    { title: "Charged", value: formatCurrency(summary.totalCharged), subtitle: "Derived to date", icon: <Wallet size={20} />, color: "var(--color-warning)" },
-    { title: "Balance", value: formatCurrency(summary.totalBalance), subtitle: "Allocated − charged", icon: <Wallet size={20} />, color: "var(--color-success)" },
+    { title: "Funds In", value: formatCurrency(summary.totalAllocated), subtitle: `Institute ${formatCurrency(summary.totalInstitute)} · HCU ${formatCurrency(summary.totalHcu)}`, icon: <Wallet size={20} />, color: "var(--color-primary)" },
+    { title: "Charged So Far", value: formatCurrency(summary.totalCharged), subtitle: `Whole semester ${formatCurrency(summary.totalProjected)}`, icon: <Wallet size={20} />, color: "var(--color-warning)" },
+    { title: "Balance", value: formatCurrency(summary.totalBalance), subtitle: "Funds − charged so far", icon: <Wallet size={20} />, color: "var(--color-success)" },
     { title: "Students", value: summary.studentCount, subtitle: `${summary.duesCount} in dues`, icon: <Users size={20} />, color: "var(--color-danger)" },
   ]
 
   const columns = [
     { key: "rollNumber", header: "Roll No", render: (row) => <Text as="span" weight="semibold" color="secondary">{row.rollNumber || "—"}</Text> },
     { key: "name", header: "Name", render: (row) => <Text as="span" color="muted">{row.name || "—"}</Text> },
-    { key: "allocatedAmount", header: "Allocated", align: "right", render: (row) => formatCurrency(row.allocatedAmount) },
-    { key: "totalCharged", header: "Charged", align: "right", render: (row) => formatCurrency(row.totalCharged) },
+    { key: "instituteAmount", header: "Institute", align: "right", render: (row) => formatCurrency(row.instituteAmount) },
+    { key: "hcuAmount", header: "HCU", align: "right", render: (row) => formatCurrency(row.hcuAmount) },
+    { key: "totalCharged", header: "Charged so far", align: "right", render: (row) => formatCurrency(row.totalCharged) },
     {
       key: "balance",
       header: "Balance",
@@ -136,18 +191,18 @@ const DiningBillingDetailPage = () => {
     { key: "clearance", header: "Status", render: (row) => <StatusBadge status={formatClearance(row.clearance)} tone={clearanceTone(row.clearance)} /> },
   ]
 
-  if (loading) return <LoadingState message="Loading mess fee period..." />
+  if (loading) return <LoadingState message="Loading semester..." />
 
   if (notFound || !billingPeriod) {
     return (
       <Page>
-        <PageHeader title="Mess Fee">
+        <PageHeader title="Semesters">
           <Button variant="secondary" onClick={() => navigate(billingBase)}>
             <ArrowLeft size={18} /> Back
           </Button>
         </PageHeader>
         <Page.Body padded={false} className="px-[var(--spacing-6)] py-[var(--spacing-6)]">
-          <EmptyState icon={Wallet} title="Mess Fee Period Not Found" message="This mess fee period may have been removed or archived." />
+          <EmptyState icon={Wallet} title="Semester Not Found" message="This semester may have been removed or archived." />
         </Page.Body>
       </Page>
     )
@@ -165,6 +220,9 @@ const DiningBillingDetailPage = () => {
         <PageHeader title={billingPeriod.name} subtitle={billingDateRange(billingPeriod)}>
           <Button variant="secondary" onClick={() => navigate(billingBase)}>
             <ArrowLeft size={18} /> Back
+          </Button>
+          <Button variant="secondary" onClick={() => navigate(`${billingBase}/${billingPeriodId}/sheet`)}>
+            <Sheet size={18} /> Dining Sheet
           </Button>
           <Button variant="primary" onClick={() => setShowManageFunds(true)}>
             <Upload size={18} /> Manage Funds
@@ -209,7 +267,7 @@ const DiningBillingDetailPage = () => {
               <EmptyState
                 icon={Users}
                 title="No Students Found"
-                message="No students match this filter. Allocate students to the dining periods or upload fund allocations."
+                message="No students match this filter. Allocate students in this semester's dining periods, or add their funds."
               />
             ) : (
               <DataTable
@@ -233,7 +291,7 @@ const DiningBillingDetailPage = () => {
         />
       )}
 
-      <BreakdownModal account={breakdownAccount} onClose={() => setBreakdownAccount(null)} />
+      <BreakdownModal account={breakdownAccount} billingPeriodId={billingPeriodId} onClose={() => setBreakdownAccount(null)} />
     </>
   )
 }

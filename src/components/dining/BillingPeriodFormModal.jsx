@@ -1,49 +1,36 @@
 import { useState } from "react"
-import { Alert, Button, Field, Input, Label, Modal, StatusBadge, Text, Textarea, VStack } from "hzero"
+import { Alert, Button, Field, Grid, Input, Modal, StatusBadge, Text, Textarea, VStack } from "hzero"
 import { CalendarClock } from "lucide-react"
-import { formatCurrency, formatDateRange, getErrorMessage, getIdValue } from "./diningBillingHelpers"
-import { periodStatusTone } from "./diningPeriodHelpers"
+import { formatCurrency, formatDateRange, getErrorMessage } from "./diningBillingHelpers"
+import { toDateInputValue } from "./diningPeriodHelpers"
 
 /**
- * Create / edit a mess fee period: a name, an optional note, and the set of
- * dining periods ("timing periods") it bills for. Conditional-mounted with a
- * `key` so the useState initializer seeds edit values without a reset effect.
+ * Create / edit a semester: a name, its first and last day, and a note.
+ * Dining periods join a semester from the dining period form (each period
+ * belongs to exactly one semester and must sit inside its dates).
+ * Conditional-mounted with a `key` so the useState initializer seeds edit
+ * values without a reset effect.
  */
-const BillingPeriodFormModal = ({
-  isOpen,
-  title,
-  submitLabel,
-  initialData = {},
-  periods = [],
-  onClose,
-  onSubmit,
-}) => {
+const BillingPeriodFormModal = ({ isOpen, title, submitLabel, initialData = {}, onClose, onSubmit }) => {
   const [name, setName] = useState(() => initialData.name || "")
+  const [startDate, setStartDate] = useState(() => toDateInputValue(initialData.startDate))
+  const [endDate, setEndDate] = useState(() => toDateInputValue(initialData.endDate))
   const [note, setNote] = useState(() => initialData.note || "")
-  const [selectedPeriodIds, setSelectedPeriodIds] = useState(() =>
-    Array.isArray(initialData.diningPeriodIds) ? initialData.diningPeriodIds.map(getIdValue).filter(Boolean) : []
-  )
   const [error, setError] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const togglePeriod = (periodId) => {
-    setSelectedPeriodIds((prev) =>
-      prev.includes(periodId) ? prev.filter((id) => id !== periodId) : [...prev, periodId]
-    )
-  }
+  const periods = Array.isArray(initialData.diningPeriods) ? initialData.diningPeriods : []
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    if (!name.trim()) {
-      setError("Billing period name is required.")
-      return
-    }
+    if (!name.trim()) return setError("Semester name is required.")
+    if (!startDate || !endDate) return setError("Choose the semester's first and last day.")
+    if (startDate > endDate) return setError("The first day must be on or before the last day.")
     setIsSubmitting(true)
     try {
-      await onSubmit({ name: name.trim(), note: note.trim(), diningPeriodIds: selectedPeriodIds })
+      await onSubmit({ name: name.trim(), startDate, endDate, note: note.trim() })
       onClose()
     } catch (submitError) {
-      setError(getErrorMessage(submitError, "Unable to save mess fee period. Please try again."))
+      setError(getErrorMessage(submitError, "Unable to save the semester. Please try again."))
     } finally {
       setIsSubmitting(false)
     }
@@ -56,7 +43,7 @@ const BillingPeriodFormModal = ({
       isOpen={isOpen}
       onClose={onClose}
       title={title}
-      width={640}
+      width={600}
       footer={
         <>
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
@@ -70,68 +57,63 @@ const BillingPeriodFormModal = ({
         <VStack gap="large">
           {error && <Alert type="error" icon>{error}</Alert>}
 
-          <Field label="Mess Fee Period Name" htmlFor="billing-name" required>
+          <Field label="Semester name" htmlFor="billing-name" required>
             <Input
               id="billing-name"
               value={name}
               onChange={(e) => { setName(e.target.value); if (error) setError("") }}
-              placeholder="e.g. Semester 1 — Mess Fee"
+              placeholder="e.g. Autumn 2026"
               required
             />
           </Field>
 
-          <Field label="Dining Periods to Bill">
-            {periods.length === 0 ? (
-              <Alert type="warning" icon>No dining periods found. Create a dining period (with a daily rate) first.</Alert>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-2)", maxHeight: "260px", overflowY: "auto" }}>
-                {periods.map((period) => {
-                  const selected = selectedPeriodIds.includes(period.id)
-                  return (
-                    <label
-                      key={period.id}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "var(--spacing-3)",
-                        padding: "var(--spacing-3)",
-                        border: `1px solid ${selected ? "var(--color-primary)" : "var(--color-border-primary)"}`,
-                        borderRadius: "var(--radius-lg)",
-                        backgroundColor: selected ? "var(--color-primary-bg)" : "var(--color-bg-primary)",
-                        cursor: "pointer",
-                      }}
-                    >
-                      <input type="checkbox" checked={selected} onChange={() => togglePeriod(period.id)} />
-                      <CalendarClock size={16} style={{ color: "var(--color-text-muted)", flexShrink: 0 }} />
-                      <span style={{ flex: 1, minWidth: 0 }}>
-                        <Text as="span" size="sm" weight="medium" color="secondary" style={{ display: "block" }}>
-                          {formatDateRange(period.startDate, period.endDate)}
-                        </Text>
-                        <Text as="span" size="xs" color="muted" style={{ display: "block" }}>
-                          {period.dailyRate > 0 ? `${formatCurrency(period.dailyRate)}/day` : "No daily rate set"}
-                        </Text>
-                      </span>
-                      {period.status && <StatusBadge status={period.status} tone={periodStatusTone(period.status)} />}
-                    </label>
-                  )
-                })}
+          <Grid min={200} gap={4}>
+            <Field label="First day" htmlFor="billing-start" required>
+              <Input id="billing-start" type="date" value={startDate} onChange={(e) => { setStartDate(e.target.value); if (error) setError("") }} required />
+            </Field>
+            <Field label="Last day" htmlFor="billing-end" required>
+              <Input id="billing-end" type="date" value={endDate} min={startDate || undefined} onChange={(e) => { setEndDate(e.target.value); if (error) setError("") }} required />
+            </Field>
+          </Grid>
+
+          {periods.length > 0 && (
+            <Field label="Dining periods in this semester" help="Their dates must stay inside the semester's dates.">
+              <div style={{ display: "flex", flexDirection: "column", gap: "var(--spacing-2)", maxHeight: "220px", overflowY: "auto" }}>
+                {periods.map((period) => (
+                  <div
+                    key={period.id}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--spacing-3)",
+                      padding: "var(--spacing-2) var(--spacing-3)",
+                      border: "1px solid var(--color-border-primary)",
+                      borderRadius: "var(--radius-lg)",
+                    }}
+                  >
+                    <CalendarClock size={16} style={{ color: "var(--color-text-muted)", flexShrink: 0 }} />
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <Text as="span" size="sm" weight="medium" color="secondary" style={{ display: "block" }}>
+                        {formatDateRange(period.startDate, period.endDate)}
+                      </Text>
+                      <Text as="span" size="xs" color="muted" style={{ display: "block" }}>
+                        {period.dailyRate > 0 ? `${formatCurrency(period.dailyRate)}/day` : "No daily rate set"}
+                      </Text>
+                    </span>
+                    {period.isArchived && <StatusBadge status="Archived" tone="neutral" showDot={false} />}
+                  </div>
+                ))}
               </div>
-            )}
-          </Field>
+            </Field>
+          )}
 
           <Field label="Note (optional)" htmlFor="billing-note">
-            <Textarea
-              id="billing-note"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Any internal note about this mess fee period"
-              rows={2}
-            />
+            <Textarea id="billing-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Any internal note about this semester" rows={2} />
           </Field>
 
           <Alert type="info" icon>
-            Each student is billed each dining period&apos;s daily rate for every eligible day (approved-rebate days are skipped).
-            Top up student allocations from the mess fee period&apos;s detail page.
+            Students&apos; institute (semester fee) and HCU funds are kept per semester. Each dining period in it
+            charges its daily rate for every day a student is in the mess, skipping approved rebate days.
           </Alert>
         </VStack>
       </form>

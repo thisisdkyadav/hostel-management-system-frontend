@@ -12,6 +12,7 @@ const DiningPeriodsPage = lazy(() => import("../pages/admin/DiningPeriodsPage"))
 const DiningRebatesPage = lazy(() => import("../pages/admin/DiningRebatesPage"))
 const DiningBillingPage = lazy(() => import("../pages/admin/DiningBillingPage"))
 const DiningBillingDetailPage = lazy(() => import("../pages/admin/DiningBillingDetailPage"))
+const DiningSheetPage = lazy(() => import("../pages/admin/DiningSheetPage"))
 const BillingCyclesPage = lazy(() => import("../pages/admin/BillingCyclesPage"))
 const DiningOfficeStaffPage = lazy(() => import("../pages/admin/DiningOfficeStaffPage"))
 const DiningMealRecordsPage = lazy(() => import("../pages/common/DiningMealRecordsPage"))
@@ -188,6 +189,7 @@ const AdminRoutes = () => {
                 <Route path="dining-rebates" element={guardRoute("route.admin.diningRebates", <DiningRebatesPage />)} />
                 <Route path="dining-billing" element={guardRoute("route.admin.diningBilling", <DiningBillingPage />)} />
                 <Route path="dining-billing/:billingPeriodId" element={guardRoute("route.admin.diningBilling", <DiningBillingDetailPage />)} />
+                <Route path="dining-billing/:billingPeriodId/sheet" element={guardRoute("route.admin.diningBilling", <DiningSheetPage />)} />
                 <Route path="billing-cycles" element={guardRoute("route.admin.diningBilling", <BillingCyclesPage />)} />
                 <Route path="billing-cycles/:periodId" element={guardRoute("route.admin.diningBilling", <BillingCyclesPage />)} />
                 <Route path="dining-office" element={guardRoute("route.admin.diningOffice", <DiningOfficeStaffPage />)} />

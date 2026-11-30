@@ -20,7 +20,7 @@ export const formatCurrency = (value) => {
 
 /** Derived date range label for a mess fee period (from its contained periods). */
 export const billingDateRange = (billingPeriod = {}) => {
-  if (!billingPeriod.startDate || !billingPeriod.endDate) return "No dining periods"
+  if (!billingPeriod.startDate || !billingPeriod.endDate) return "No dates set"
   return formatDateRange(billingPeriod.startDate, billingPeriod.endDate)
 }
 
@@ -42,7 +42,15 @@ export const clearanceTone = (clearance = "") => {
 export const balanceTone = (balance = 0) => (Number(balance) < 0 ? "danger" : "success")
 
 export const FUND_MODES = [
-  { id: "add", label: "Add", hint: "Increase each student's allocation by the amount" },
-  { id: "deduct", label: "Deduct", hint: "Decrease each student's allocation by the amount" },
-  { id: "set", label: "Set", hint: "Overwrite each student's allocation to the amount" },
+  { id: "add", label: "Add", hint: "Adds the amount to each student's fund (a new payment)" },
+  { id: "deduct", label: "Deduct", hint: "Takes the amount off each student's fund (a correction or refund)" },
+  { id: "set", label: "Set", hint: "Replaces each student's fund with the amount" },
 ]
+
+/** The two places a student's semester money comes from. */
+export const FUND_SOURCES = [
+  { id: "institute", label: "Institute", hint: "The semester fee the student paid to the institute." },
+  { id: "hcu", label: "HCU", hint: "A payment to the Hostel Coordination Unit. Add the payment reference (UTR) and date." },
+]
+
+export const fundLabel = (fund) => FUND_SOURCES.find((item) => item.id === fund)?.label || "Institute"

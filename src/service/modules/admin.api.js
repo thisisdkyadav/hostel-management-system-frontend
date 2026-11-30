@@ -140,6 +140,11 @@ export const adminApi = {
    * @param {string} periodId - Dining period ID
    * @param {boolean} status - Archive status
    */
+  /** Semesters a dining period can belong to: [{ id, name, startDate, endDate, isArchived }] */
+  getDiningSemesterOptions: () => {
+    return apiClient.get("/admin/dining-periods/semesters").then(unwrapStandardResponse)
+  },
+
   changeDiningPeriodArchiveStatus: (periodId, status) => {
     return apiClient.put(`/admin/dining-periods/${periodId}/archive`, { status }).then(unwrapStandardResponse)
   },
@@ -177,8 +182,10 @@ export const adminApi = {
    * @param {string} periodId - Dining period ID
    * @param {string} studentUserId - Student user ID
    */
-  removeDiningAllocation: (periodId, studentUserId) => {
-    return apiClient.delete(`/admin/dining-periods/${periodId}/allocations/${studentUserId}`).then(unwrapStandardResponse)
+  removeDiningAllocation: (periodId, studentUserId, { lastDay = "" } = {}) => {
+    // Before the stay starts the row is deleted; after, it is stopped on `lastDay` (default today).
+    const query = lastDay ? `?lastDay=${encodeURIComponent(lastDay)}` : ""
+    return apiClient.delete(`/admin/dining-periods/${periodId}/allocations/${studentUserId}${query}`).then(unwrapStandardResponse)
   },
 
   /**
@@ -270,7 +277,18 @@ export const adminApi = {
    * @param {Object} payload - { mode: "add"|"deduct"|"set", entries: [{ rollNumber, amount }] }
    */
   bulkUpdateBillingAccounts: (billingPeriodId, payload) => {
+    // payload: { fund: "institute"|"hcu", mode, entries: [{ rollNumber, amount, reference?, paidOn?, note? }] }
     return apiClient.post(`/admin/dining-billing-periods/${billingPeriodId}/accounts/bulk`, payload).then(unwrapStandardResponse)
+  },
+
+  /** One student's fund history in a semester (newest first). */
+  getBillingAccountHistory: (billingPeriodId, studentUserId) => {
+    return apiClient.get(`/admin/dining-billing-periods/${billingPeriodId}/accounts/${studentUserId}/history`).then(unwrapStandardResponse)
+  },
+
+  /** The Dining Sheet for a semester: Master + one tab per dining period (read-only). */
+  getDiningSheet: (billingPeriodId) => {
+    return apiClient.get(`/admin/dining-billing-periods/${billingPeriodId}/sheet`).then(unwrapStandardResponse)
   },
 
   // ==================== Dining Office Logins ====================

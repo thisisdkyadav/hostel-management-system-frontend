@@ -1,0 +1,237 @@
+/*
+ * Workbook grid: a read-only spreadsheet view in the look of the college mess
+ * workbook (Aptos Narrow, coloured column groups, frozen identity columns,
+ * tabs along the bottom). Used by the Dining Sheet.
+ *
+ * Fills follow the workbook's theme: dk2 #0E2841 tinted for the group headers,
+ * accent1 #156082 (+80%) behind identity cells, lt2 #E8E8E8 behind bill
+ * columns, accent4 #0F9ED5 (−25%) for date headers.
+ */
+
+:is(.wb, .wb-tabs) {
+  --wb-font: "Aptos Narrow", "Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif;
+  --wb-bg: #ffffff;
+  --wb-text: #1f2328;
+  --wb-muted: #6b7280;
+  --wb-grid: #d4d4d4;
+  --wb-head-bg: #f2f2f2;
+  --wb-head-text: #1f2328;
+  --wb-rownum-bg: #f2f2f2;
+  --wb-hover: #fff6d6;
+
+  --wb-tone-master-bg: #4a5e70;
+  --wb-tone-master-text: #ffffff;
+  --wb-tone-period-bg: #8794a0;
+  --wb-tone-period-text: #0e2841;
+  --wb-tone-date-bg: #0b77a0;
+  --wb-tone-date-text: #ffffff;
+  --wb-tone-identity-bg: #4f8aa6;
+  --wb-tone-identity-text: #ffffff;
+
+  --wb-fill-identity: #d0dfe6;
+  --wb-fill-bill: #e8e8e8;
+  --wb-fill-funds: #e6ebf0;
+  --wb-fill-total: #f4f6f8;
+  --wb-negative: #c00000;
+  --wb-flag: #0b77a0;
+}
+
+.wb {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  background: var(--wb-bg);
+  color: var(--wb-text);
+  font-family: var(--wb-font);
+  font-size: 13px;
+}
+
+[data-theme="dark"] :is(.wb, .wb-tabs) {
+  --wb-bg: #17191c;
+  --wb-text: #d9dee3;
+  --wb-muted: #8b949e;
+  --wb-grid: #30363d;
+  --wb-head-bg: #22262b;
+  --wb-head-text: #d9dee3;
+  --wb-rownum-bg: #1f2327;
+  --wb-hover: #2c2a1f;
+
+  --wb-tone-master-bg: #2b3d50;
+  --wb-tone-master-text: #e6edf3;
+  --wb-tone-period-bg: #3a4b5c;
+  --wb-tone-period-text: #e6edf3;
+  --wb-tone-date-bg: #0b5f80;
+  --wb-tone-date-text: #e6edf3;
+  --wb-tone-identity-bg: #1f4a5e;
+  --wb-tone-identity-text: #e6edf3;
+
+  --wb-fill-identity: #15303c;
+  --wb-fill-bill: #262626;
+  --wb-fill-funds: #1d2833;
+  --wb-fill-total: #1e2226;
+  --wb-negative: #ff8a80;
+  --wb-flag: #4fc3f7;
+}
+
+.wb-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+}
+
+.wb-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.wb-row {
+  display: flex;
+}
+
+.wb-cell {
+  flex: none;
+  box-sizing: border-box;
+  height: 26px;
+  line-height: 25px;
+  padding: 0 6px;
+  border-right: 1px solid var(--wb-grid);
+  border-bottom: 1px solid var(--wb-grid);
+  background: var(--wb-bg);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wb-cell[data-align="right"] { text-align: right; font-variant-numeric: tabular-nums; }
+.wb-cell[data-align="center"] { text-align: center; font-variant-numeric: tabular-nums; }
+
+.wb-cell[data-fill="identity"] { background: var(--wb-fill-identity); }
+.wb-cell[data-fill="bill"] { background: var(--wb-fill-bill); }
+.wb-cell[data-fill="funds"] { background: var(--wb-fill-funds); }
+.wb-cell[data-fill="total"] { background: var(--wb-fill-total); font-weight: 600; }
+
+.wb-frozen {
+  position: sticky;
+  z-index: 1;
+}
+.wb-frozen-edge {
+  box-shadow: 2px 0 0 var(--wb-grid);
+}
+
+.wb-group {
+  font-weight: 700;
+  text-align: center;
+  height: 24px;
+  line-height: 23px;
+  letter-spacing: 0.01em;
+}
+.wb-group[data-tone="master"] { background: var(--wb-tone-master-bg); color: var(--wb-tone-master-text); }
+.wb-group[data-tone="period"] { background: var(--wb-tone-period-bg); color: var(--wb-tone-period-text); }
+.wb-group[data-tone="date"] { background: var(--wb-tone-date-bg); color: var(--wb-tone-date-text); }
+.wb-group[data-tone="identity"] { background: var(--wb-tone-identity-bg); color: var(--wb-tone-identity-text); }
+.wb-group[data-tone="plain"] { background: var(--wb-head-bg); color: var(--wb-head-text); }
+
+.wb-label {
+  background: var(--wb-head-bg);
+  color: var(--wb-head-text);
+  font-weight: 600;
+  height: auto;
+  min-height: 34px;
+  line-height: 1.15;
+  padding: 4px 6px;
+  white-space: normal;
+  display: flex;
+  align-items: flex-end;
+}
+.wb-label[data-align="right"] { justify-content: flex-end; text-align: right; }
+.wb-label[data-align="center"] { justify-content: center; text-align: center; }
+
+.wb-rownum {
+  background: var(--wb-rownum-bg);
+  color: var(--wb-muted);
+  text-align: right;
+  font-size: 11px;
+}
+
+.wb-body {
+  position: relative;
+}
+.wb-body .wb-row {
+  position: absolute;
+  left: 0;
+}
+.wb-body .wb-row:hover .wb-cell { background-image: linear-gradient(var(--wb-hover), var(--wb-hover)); }
+
+.wb-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+}
+.wb-foot .wb-cell {
+  background: var(--wb-head-bg);
+  font-weight: 700;
+  border-top: 2px solid var(--wb-grid);
+}
+
+.wb-negative { color: var(--wb-negative); font-weight: 600; }
+.wb-muted { color: var(--wb-muted); }
+.wb-flag {
+  display: inline-block;
+  min-width: 14px;
+  margin-left: 4px;
+  padding: 0 3px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 700;
+  text-align: center;
+  color: var(--wb-bg);
+  background: var(--wb-flag);
+  vertical-align: 1px;
+}
+
+.wb-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 16px;
+  color: var(--wb-muted);
+  font-family: var(--font-family-sans, system-ui);
+}
+
+/* Tabs along the bottom, like the workbook. */
+.wb-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 8px;
+  overflow-x: auto;
+  flex-shrink: 0;
+  background: var(--wb-head-bg);
+  border-top: 1px solid var(--wb-grid);
+  font-family: var(--wb-font);
+}
+.wb-tab {
+  flex: none;
+  padding: 6px 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--wb-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.wb-tab:hover { color: var(--wb-text); background: var(--wb-bg); }
+.wb-tab[aria-selected="true"] {
+  color: var(--wb-text);
+  font-weight: 700;
+  background: var(--wb-bg);
+  border-bottom-color: var(--wb-tone-date-bg);
+}
+.wb-tab[data-tone="master"][aria-selected="true"] { border-bottom-color: var(--wb-tone-master-bg); }
+.wb-tab:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }

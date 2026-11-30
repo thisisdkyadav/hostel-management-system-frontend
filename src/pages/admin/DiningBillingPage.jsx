@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { Alert, Button, ConfirmDialog, EmptyState, Grid, Heading, HStack, Page, SearchInput, StatCards, Text } from "hzero"
-import { Archive, ArchiveRestore, ArrowRight, Pencil, Plus, Users, Wallet } from "lucide-react"
+import { Archive, ArchiveRestore, ArrowRight, Pencil, Plus, Sheet, Users, Wallet } from "lucide-react"
 import PageHeader from "../../components/common/PageHeader"
 import { adminApi } from "../../service"
 import CapacityBar from "@/components/dining/CapacityBar"
 import BillingPeriodFormModal from "@/components/dining/BillingPeriodFormModal"
 import { billingDateRange, formatCurrency, getErrorMessage } from "@/components/dining/diningBillingHelpers"
 
-const emptySummary = { totalAllocated: 0, totalCharged: 0, totalBalance: 0, studentCount: 0, duesCount: 0 }
+const emptySummary = { totalInstitute: 0, totalHcu: 0, totalAllocated: 0, totalCharged: 0, totalProjected: 0, totalBalance: 0, studentCount: 0, duesCount: 0 }
 
 const normalizeBillingPeriod = (period = {}) => ({
   id: period.id || period._id,
@@ -22,7 +22,7 @@ const normalizeBillingPeriod = (period = {}) => ({
   summary: { ...emptySummary, ...(period.summary || {}) },
 })
 
-const BillingPeriodCard = ({ billingPeriod, onOpen, onEdit, onArchive }) => {
+const BillingPeriodCard = ({ billingPeriod, onOpen, onSheet, onEdit, onArchive }) => {
   const { summary } = billingPeriod
   const periodCount = billingPeriod.diningPeriods.length
 
@@ -49,10 +49,13 @@ const BillingPeriodCard = ({ billingPeriod, onOpen, onEdit, onArchive }) => {
             {billingPeriod.name}
           </Heading>
           <Text size="xs" color="muted" style={{ margin: "var(--spacing-1) 0 0" }}>
-            {billingDateRange(billingPeriod)} · {periodCount} period{periodCount === 1 ? "" : "s"}
+            {billingDateRange(billingPeriod)} · {periodCount} dining period{periodCount === 1 ? "" : "s"}
           </Text>
         </div>
         <div style={{ display: "flex", gap: "var(--spacing-1)", flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
+          <Button variant="ghost" size="sm" onClick={() => onSheet(billingPeriod)} title="Open the dining sheet">
+            <Sheet size={15} />
+          </Button>
           <Button variant="ghost" size="sm" onClick={() => onEdit(billingPeriod)} title="Edit">
             <Pencil size={15} />
           </Button>
@@ -62,8 +65,9 @@ const BillingPeriodCard = ({ billingPeriod, onOpen, onEdit, onArchive }) => {
         </div>
       </HStack>
 
-      <HStack justify="between" gap={3} size="sm">
-        <Text as="span" color="muted">Allocated <Text as="strong" color="secondary">{formatCurrency(summary.totalAllocated)}</Text></Text>
+      <HStack justify="between" gap={3} size="sm" wrap>
+        <Text as="span" color="muted">Institute <Text as="strong" color="secondary">{formatCurrency(summary.totalInstitute)}</Text></Text>
+        <Text as="span" color="muted">HCU <Text as="strong" color="secondary">{formatCurrency(summary.totalHcu)}</Text></Text>
         <Text as="span" color="muted">Charged <Text as="strong" color="secondary">{formatCurrency(summary.totalCharged)}</Text></Text>
       </HStack>
 
@@ -89,7 +93,6 @@ const DiningBillingPage = () => {
   // Same component renders under /admin and /dining-office; keep links in-portal.
   const billingBase = useLocation().pathname.startsWith("/dining-office") ? "/dining-office/dining-billing" : "/admin/dining-billing"
   const [billingPeriods, setBillingPeriods] = useState([])
-  const [diningPeriods, setDiningPeriods] = useState([])
   const [searchTerm, setSearchTerm] = useState("")
   const [fetchArchive, setFetchArchive] = useState(false)
   const [feedback, setFeedback] = useState(null)
@@ -108,34 +111,13 @@ const DiningBillingPage = () => {
       const response = await adminApi.getBillingPeriods(archive ? "archive=true" : "")
       setBillingPeriods(Array.isArray(response) ? response.map(normalizeBillingPeriod) : [])
     } catch (error) {
-      console.error("Error fetching mess fee periods:", error)
+      console.error("Error fetching semesters:", error)
       setBillingPeriods([])
-    }
-  }
-
-  const fetchDiningPeriods = async () => {
-    try {
-      const response = await adminApi.getAllDiningPeriods("")
-      setDiningPeriods(
-        Array.isArray(response)
-          ? response.map((period) => ({
-              id: String(period.id || period._id),
-              startDate: period.startDate,
-              endDate: period.endDate,
-              dailyRate: Math.max(0, Number(period.dailyRate || 0)),
-              status: period.status || "",
-            }))
-          : []
-      )
-    } catch (error) {
-      console.error("Error fetching dining periods:", error)
-      setDiningPeriods([])
     }
   }
 
   useEffect(() => {
     fetchBillingPeriods(false)
-    fetchDiningPeriods()
   }, [])
 
   const handleArchiveToggle = () => {
@@ -146,7 +128,7 @@ const DiningBillingPage = () => {
 
   const handleAdd = async (payload) => {
     await adminApi.addBillingPeriod(payload)
-    setFeedback({ type: "success", message: "Mess fee period created." })
+    setFeedback({ type: "success", message: "Semester created." })
     await fetchBillingPeriods()
   }
 
@@ -154,7 +136,7 @@ const DiningBillingPage = () => {
     if (!editingPeriod?.id) return
     await adminApi.updateBillingPeriod(editingPeriod.id, payload)
     setEditingPeriod(null)
-    setFeedback({ type: "success", message: "Mess fee period updated." })
+    setFeedback({ type: "success", message: "Semester updated." })
     await fetchBillingPeriods()
   }
 
@@ -165,11 +147,11 @@ const DiningBillingPage = () => {
       await adminApi.changeBillingPeriodArchiveStatus(archiveTarget.id, !archiveTarget.isArchived)
       setArchiveTarget(null)
       setEditingPeriod(null)
-      setFeedback({ type: "success", message: `Mess fee period ${action}d.` })
+      setFeedback({ type: "success", message: `Semester ${action}d.` })
       await fetchBillingPeriods()
     } catch (error) {
       setArchiveTarget(null)
-      setFeedback({ type: "error", message: getErrorMessage(error, `Unable to ${action} mess fee period.`) })
+      setFeedback({ type: "error", message: getErrorMessage(error, `Unable to ${action} semester.`) })
     }
   }
 
@@ -185,9 +167,9 @@ const DiningBillingPage = () => {
       { allocated: 0, charged: 0, students: 0, dues: 0 }
     )
     return [
-      { title: "Total Allocated", value: formatCurrency(totals.allocated), subtitle: "Across mess fee periods", icon: <Wallet size={20} />, color: "var(--color-primary)" },
-      { title: "Total Charged", value: formatCurrency(totals.charged), subtitle: "Derived to date", icon: <Wallet size={20} />, color: "var(--color-warning)" },
-      { title: "Outstanding", value: formatCurrency(totals.allocated - totals.charged), subtitle: "Allocated − charged", icon: <Wallet size={20} />, color: "var(--color-success)" },
+      { title: "Funds In", value: formatCurrency(totals.allocated), subtitle: "Institute + HCU", icon: <Wallet size={20} />, color: "var(--color-primary)" },
+      { title: "Charged So Far", value: formatCurrency(totals.charged), subtitle: "Days eaten up to today", icon: <Wallet size={20} />, color: "var(--color-warning)" },
+      { title: "Balance", value: formatCurrency(totals.allocated - totals.charged), subtitle: "Funds − charged", icon: <Wallet size={20} />, color: "var(--color-success)" },
       { title: "Students in Dues", value: totals.dues, subtitle: "Negative balance", icon: <Users size={20} />, color: "var(--color-danger)" },
     ]
   }, [billingPeriods])
@@ -195,13 +177,13 @@ const DiningBillingPage = () => {
   return (
     <>
       <Page>
-        <PageHeader title="Mess Fee">
+        <PageHeader title="Semesters">
           <Button variant="secondary" onClick={handleArchiveToggle}>
             {fetchArchive ? <ArchiveRestore size={18} /> : <Archive size={18} />}
             {fetchArchive ? "Show Active" : "Show Archived"}
           </Button>
           <Button variant="primary" onClick={() => setShowAddModal(true)}>
-            <Plus size={18} /> New Mess Fee Period
+            <Plus size={18} /> New Semester
           </Button>
         </PageHeader>
 
@@ -216,15 +198,15 @@ const DiningBillingPage = () => {
 
           <div className="mt-[var(--spacing-6)] flex justify-end">
             <div className="w-full sm:w-[18rem]">
-              <SearchInput value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search mess fee periods..." />
+              <SearchInput value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} placeholder="Search semesters..." />
             </div>
           </div>
 
           {filtered.length === 0 ? (
             <EmptyState
               icon={Wallet}
-              title="No Mess Fee Periods Found"
-              message={fetchArchive ? "No archived mess fee periods match your search." : "Create a mess fee period and group dining periods to start billing students."}
+              title="No Semesters Found"
+              message={fetchArchive ? "No archived semesters match your search." : "Create a semester, then create its dining periods. Students' institute and HCU funds are kept per semester."}
             />
           ) : (
             <Grid cols={{ sm: 2, xl: 3 }} gap={4} className="mt-[var(--spacing-6)]">
@@ -233,6 +215,7 @@ const DiningBillingPage = () => {
                   key={period.id}
                   billingPeriod={period}
                   onOpen={(bp) => navigate(`${billingBase}/${bp.id}`)}
+                  onSheet={(bp) => navigate(`${billingBase}/${bp.id}/sheet`)}
                   onEdit={setEditingPeriod}
                   onArchive={setArchiveTarget}
                 />
@@ -245,9 +228,8 @@ const DiningBillingPage = () => {
       {showAddModal && (
         <BillingPeriodFormModal
           isOpen
-          title="New Mess Fee Period"
+          title="New Semester"
           submitLabel="Create"
-          periods={diningPeriods}
           onClose={() => setShowAddModal(false)}
           onSubmit={handleAdd}
         />
@@ -257,10 +239,9 @@ const DiningBillingPage = () => {
         <BillingPeriodFormModal
           key={editingPeriod.id}
           isOpen
-          title="Edit Mess Fee Period"
+          title="Edit Semester"
           submitLabel="Save Changes"
           initialData={editingPeriod}
-          periods={diningPeriods}
           onClose={() => setEditingPeriod(null)}
           onSubmit={handleUpdate}
         />
@@ -270,11 +251,11 @@ const DiningBillingPage = () => {
         isOpen={Boolean(archiveTarget)}
         onClose={() => setArchiveTarget(null)}
         onConfirm={handleConfirmArchive}
-        title={archiveTarget?.isArchived ? "Unarchive Mess Fee Period" : "Archive Mess Fee Period"}
+        title={archiveTarget?.isArchived ? "Unarchive Semester" : "Archive Semester"}
         message={
           archiveTarget?.isArchived
-            ? "This mess fee period will be visible to admins and students again."
-            : "Archiving hides this mess fee period from admins and students. Allocations and history are kept."
+            ? "This semester will be visible to admins and students again."
+            : "Archiving hides this semester from admins and students, and its funds can no longer be changed. Nothing is deleted."
         }
         confirmText={archiveTarget?.isArchived ? "Unarchive" : "Archive"}
         isDestructive={!archiveTarget?.isArchived}

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react"
 import Papa from "papaparse"
-import { Alert, Button, ConfirmDialog, Field, FileInput, Grid, HStack, Input, Label, Modal, Surface, Text, ToggleButtonGroup, VStack } from "hzero"
+import { Alert, Button, ConfirmDialog, Field, FileInput, Grid, HStack, Input, Label, Modal, Select, Surface, Text, ToggleButtonGroup, VStack } from "hzero"
 import {
   Archive,
   ArchiveRestore,
   CalendarClock,
+  CalendarRange,
   ChevronDown,
   ChevronUp,
   FileDown,
@@ -37,6 +38,7 @@ import { summarizePlan } from "./meal-planner/mealPlanner"
 const FORM_TABS = [
   { id: "schedule", name: "Schedule", icon: <CalendarClock size={14} /> },
   { id: "caterers", name: "Caterers", icon: <Users size={14} /> },
+  { id: "students", name: "Student dates", icon: <CalendarRange size={14} /> },
   { id: "meals", name: "Meal Slots", icon: <UtensilsCrossed size={14} /> },
   { id: "eligibility", name: "Eligibility", icon: <Users size={14} /> },
   { id: "tags", name: "Allocation tags", icon: <Tags size={14} /> },
@@ -58,6 +60,9 @@ const makeTagRow = (tag = {}) => ({
 })
 
 const initialFormState = {
+  billingPeriodId: "",
+  requireFunds: true,
+  studentDateRanges: [],
   startDate: "",
   endDate: "",
   registrationEnabled: true,
@@ -168,6 +173,191 @@ const RollNumberCsvInput = ({ rollNumbers, onChange }) => {
   )
 }
 
+// Accepts 2026-09-05, 05-09-2026, 05/09/2026 and 5.9.2026 (day first). Empty -> null.
+const parseDayCell = (value) => {
+  const raw = String(value ?? "").trim()
+  if (!raw) return { day: null }
+  let match = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)
+  let year, month, day
+  if (match) [, year, month, day] = match
+  else {
+    match = raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/)
+    if (!match) return { error: true }
+    ;[, day, month, year] = match
+  }
+  const key = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`
+  const check = new Date(`${key}T00:00:00Z`)
+  if (Number.isNaN(check.getTime()) || check.toISOString().slice(0, 10) !== key) return { error: true }
+  return { day: key }
+}
+
+const formatDayKey = (key) => {
+  if (!key) return ""
+  const [year, month, day] = key.split("-")
+  return `${day}-${month}-${year}`
+}
+
+/**
+ * Students who are not in the mess for the whole period: rollNumber with a
+ * start date and/or an end date. Only a start date = from then to the end;
+ * only an end date = from the first day to then.
+ */
+const StudentDatesInput = ({ rows, onChange, periodStart, periodEnd }) => {
+  const [fileName, setFileName] = useState("")
+  const [errors, setErrors] = useState([])
+  const fileInputRef = useRef(null)
+
+  const downloadTemplate = () => {
+    const sample = rows.length
+      ? rows.map((row) => `${row.rollNumber},${row.startDay || ""},${row.endDay || ""}`).join("\n")
+      : ""
+    const blob = new Blob([`rollNumber,startDate,endDate\n${sample}${sample ? "\n" : ""}`], { type: "text/csv;charset=utf-8" })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.setAttribute("download", rows.length ? "dining_period_student_dates.csv" : "dining_period_student_dates_template.csv")
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+  }
+
+  const parseCsv = (file) => {
+    setErrors([])
+    setFileName(file.name)
+    Papa.parse(file, {
+      header: true,
+      skipEmptyLines: true,
+      transformHeader: (header) => header.trim().replace(/[\s_]+/g, "").toLowerCase(),
+      complete: (results) => {
+        const headers = results.meta.fields || []
+        if (!headers.includes("rollnumber")) {
+          setErrors(["Missing required column: rollNumber"])
+          return
+        }
+        if (!headers.includes("startdate") && !headers.includes("enddate")) {
+          setErrors(["Add a startDate column, an endDate column, or both"])
+          return
+        }
+        if (results.data.length > MAX_BULK_RECORDS) {
+          setErrors([BULK_RECORD_LIMIT_MESSAGE])
+          return
+        }
+        const problems = []
+        const byRoll = new Map()
+        results.data.forEach((row, index) => {
+          const line = index + 2
+          const rollNumber = String(row.rollnumber || "").trim().toUpperCase()
+          if (!rollNumber) return
+          const start = parseDayCell(row.startdate)
+          const end = parseDayCell(row.enddate)
+          if (start.error || end.error) return problems.push(`Row ${line} (${rollNumber}): use dates like 2026-09-05 or 05-09-2026`)
+          if (!start.day && !end.day) return problems.push(`Row ${line} (${rollNumber}): needs a start date or an end date`)
+          if (start.day && end.day && start.day > end.day) return problems.push(`Row ${line} (${rollNumber}): start date is after end date`)
+          if (periodStart && ((start.day && start.day < periodStart) || (end.day && end.day < periodStart)))
+            return problems.push(`Row ${line} (${rollNumber}): date is before the period starts`)
+          if (periodEnd && ((start.day && start.day > periodEnd) || (end.day && end.day > periodEnd)))
+            return problems.push(`Row ${line} (${rollNumber}): date is after the period ends`)
+          byRoll.set(rollNumber, { rollNumber, startDay: start.day, endDay: end.day })
+        })
+        if (problems.length) {
+          setErrors(problems)
+          return
+        }
+        if (byRoll.size === 0) {
+          setErrors(["No roll numbers found in the CSV."])
+          return
+        }
+        onChange([...byRoll.values()])
+      },
+      error: (parseError) => setErrors([`Error parsing CSV: ${parseError.message}`]),
+    })
+  }
+
+  const handleFileChange = (event) => {
+    const file = event.target.files?.[0]
+    event.target.value = ""
+    if (!file) return
+    if (file.type && file.type !== "text/csv" && !file.name.toLowerCase().endsWith(".csv")) {
+      setErrors(["Please upload a CSV file (in Excel: File › Save As › CSV)."])
+      return
+    }
+    parseCsv(file)
+  }
+
+  const describe = (row) => {
+    if (row.startDay && row.endDay) return `${formatDayKey(row.startDay)} to ${formatDayKey(row.endDay)}`
+    if (row.startDay) return `From ${formatDayKey(row.startDay)}`
+    return `Until ${formatDayKey(row.endDay)}`
+  }
+
+  return (
+    <VStack gap="small">
+      <Surface bg="var(--color-bg-hover)" padding={5} radius="xl" border="2px dashed var(--color-border-input)" align="center" style={{ cursor: "pointer" }} role="button"
+        tabIndex={0}
+        onClick={() => fileInputRef.current?.click()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") fileInputRef.current?.click()
+        }}>
+        <FileUp size={28} style={{ margin: "0 auto var(--spacing-2)", color: "var(--color-text-muted)" }} />
+        <Text color="muted" size="sm">
+          Upload CSV with <strong>rollNumber</strong>, <strong>startDate</strong> and <strong>endDate</strong> columns
+        </Text>
+        {fileName && (
+          <Text color="brand" size="sm" style={{ marginTop: "var(--spacing-2)" }}>
+            Selected: {fileName}
+          </Text>
+        )}
+        <FileInput ref={fileInputRef} accept=".csv" onChange={handleFileChange} hidden />
+      </Surface>
+
+      <HStack justify="between" gap="small" wrap>
+        <HStack gap="small">
+          <Button type="button" variant="secondary" size="sm" onClick={downloadTemplate}>
+            <FileDown size={16} /> {rows.length ? "Download list" : "Download Template"}
+          </Button>
+          {rows.length > 0 && (
+            <Button type="button" variant="ghost" size="sm" onClick={() => { onChange([]); setFileName("") }}>
+              <Trash2 size={16} /> Clear list
+            </Button>
+          )}
+        </HStack>
+        <Text as="span" color="muted" size="sm">
+          {rows.length} student{rows.length === 1 ? "" : "s"} with their own dates
+        </Text>
+      </HStack>
+
+      {errors.length > 0 && (
+        <Alert type="error" icon>
+          {errors.slice(0, 6).map((message) => <div key={message}>{message}</div>)}
+          {errors.length > 6 && <div>…and {errors.length - 6} more</div>}
+        </Alert>
+      )}
+
+      {rows.length > 0 && (
+        <div style={{ maxHeight: 260, overflowY: "auto", border: "1px solid var(--color-border-primary)", borderRadius: "var(--radius-lg)" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--font-size-sm)" }}>
+            <thead>
+              <tr style={{ background: "var(--color-bg-secondary)", textAlign: "left" }}>
+                <th style={{ padding: "var(--spacing-2) var(--spacing-3)", fontWeight: 600 }}>Roll number</th>
+                <th style={{ padding: "var(--spacing-2) var(--spacing-3)", fontWeight: 600 }}>In the mess</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.rollNumber} style={{ borderTop: "1px solid var(--color-border-primary)" }}>
+                  <td style={{ padding: "var(--spacing-2) var(--spacing-3)", fontFamily: "var(--font-mono, monospace)" }}>{row.rollNumber}</td>
+                  <td style={{ padding: "var(--spacing-2) var(--spacing-3)", color: "var(--color-text-secondary)" }}>{describe(row)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </VStack>
+  )
+}
+
 const sectionTile = {
   display: "grid",
   gridTemplateColumns: "minmax(140px, 1fr) minmax(110px, 140px) minmax(110px, 140px) auto",
@@ -204,6 +394,7 @@ const PeriodFormModal = ({
   onClose,
   onSubmit,
   archiveAction = null,
+  semesters = [],
 }) => {
   const isEdit = mode === "edit"
   const [formData, setFormData] = useState(initialFormState)
@@ -220,6 +411,12 @@ const PeriodFormModal = ({
       : []
 
     setFormData({
+      billingPeriodId: getIdValue(initialData.billingPeriodId) || getIdValue(initialData.semester) || "",
+      // New periods: on by default. Existing periods keep what they have.
+      requireFunds: initialData.requireFunds === undefined ? true : Boolean(initialData.requireFunds),
+      studentDateRanges: Array.isArray(initialData.studentDateRanges)
+        ? initialData.studentDateRanges.map((row) => ({ rollNumber: row.rollNumber, startDay: row.startDay || null, endDay: row.endDay || null }))
+        : [],
       startDate: toDateInputValue(initialData.startDate),
       endDate: toDateInputValue(initialData.endDate),
       registrationEnabled: initialData.registrationEnabled !== false,
@@ -279,6 +476,31 @@ const PeriodFormModal = ({
           )
         : [...prev.catererCapacities, { catererId, maxStudentCount: nextValue, allocatedCount: 0 }],
     }))
+  }
+
+  const handleCatererDayChange = (catererId, field, value) => {
+    setFormData((prev) => ({
+      ...prev,
+      catererCapacities: prev.catererCapacities.map((entry) =>
+        entry.catererId === catererId ? { ...entry, [field]: value || null } : entry
+      ),
+    }))
+  }
+
+  // Picking dates first fills in the semester that contains them.
+  const semesterFor = (startDate) =>
+    semesters.find((semester) => !semester.isArchived && semester.startDate && semester.endDate &&
+      toDateInputValue(semester.startDate) <= startDate && toDateInputValue(semester.endDate) >= startDate)
+
+  const handleDateChange = (field, value) => {
+    setFormData((prev) => {
+      const next = { ...prev, [field]: value }
+      if (field === "startDate" && value && !prev.billingPeriodId) {
+        const match = semesterFor(value)
+        if (match) next.billingPeriodId = match.id
+      }
+      return next
+    })
   }
 
   const handleEligibilityModeChange = (mode) => {
@@ -343,13 +565,31 @@ const PeriodFormModal = ({
     getAutoAllocationState(initialData) !== "scheduled"
   const autoAllocationResult = autoAllocationResultText(initialData.autoAllocation)
 
+  const selectedSemester = semesters.find((semester) => semester.id === formData.billingPeriodId) || null
+  const semesterOptions = semesters
+    .filter((semester) => !semester.isArchived || semester.id === formData.billingPeriodId)
+    .map((semester) => ({
+      value: semester.id,
+      label: semester.startDate && semester.endDate
+        ? `${semester.name} (${formatDayKey(toDateInputValue(semester.startDate))} to ${formatDayKey(toDateInputValue(semester.endDate))})`
+        : semester.name,
+    }))
+  const semesterHelp = selectedSemester
+    ? "The period's dates must fall inside this semester. Its funds pay for this period."
+    : "Funds and charges are kept per semester."
+
   /** Returns { tab, message } for the first failure, or null when valid. */
   const validateForm = () => {
     const fail = (tab, message) => ({ tab, message })
 
+    if (!formData.billingPeriodId) return fail("schedule", "Choose the semester this dining period belongs to.")
     if (!formData.startDate || !formData.endDate) return fail("schedule", "Start date and end date are required.")
     if (new Date(formData.startDate) > new Date(formData.endDate))
       return fail("schedule", "Start date must be before or equal to end date.")
+    const semester = semesters.find((entry) => entry.id === formData.billingPeriodId)
+    if (semester?.startDate && semester?.endDate &&
+      (formData.startDate < toDateInputValue(semester.startDate) || formData.endDate > toDateInputValue(semester.endDate)))
+      return fail("schedule", `The dates must fall inside ${semester.name} (${formatDayKey(toDateInputValue(semester.startDate))} to ${formatDayKey(toDateInputValue(semester.endDate))}).`)
     if (formData.registrationEnabled) {
       if (!formData.allocationStartAt || !formData.allocationEndAt)
         return fail("schedule", "Allocation start and end time are required.")
@@ -374,6 +614,20 @@ const PeriodFormModal = ({
     if (formData.catererIds.length === 0) return fail("caterers", "Please select at least one caterer.")
     if (formData.catererCapacities.some((entry) => Number(entry.maxStudentCount || 0) < 1))
       return fail("caterers", "Each selected caterer must have a max student count of at least 1.")
+    for (const entry of formData.catererCapacities) {
+      const name = caterers.find((caterer) => caterer.id === entry.catererId)?.name || "A caterer"
+      if ((entry.startDay && entry.startDay < formData.startDate) || (entry.endDay && entry.endDay > formData.endDate) ||
+        (entry.startDay && entry.startDay > formData.endDate) || (entry.endDay && entry.endDay < formData.startDate))
+        return fail("caterers", `${name}: service dates must be inside the period.`)
+      if (entry.startDay && entry.endDay && entry.startDay > entry.endDay)
+        return fail("caterers", `${name}: “serves from” is after “serves until”.`)
+    }
+
+    for (const row of formData.studentDateRanges) {
+      if ((row.startDay && (row.startDay < formData.startDate || row.startDay > formData.endDate)) ||
+        (row.endDay && (row.endDay < formData.startDate || row.endDay > formData.endDate)))
+        return fail("students", `${row.rollNumber}: dates must be inside the period. Upload a corrected list.`)
+    }
 
     if (formData.mealSlots.length === 0) return fail("meals", "Please add at least one meal verification slot.")
     if (formData.mealSlots.some((slot) => !slot.name.trim() || !slot.startTime || !slot.endTime))
@@ -409,6 +663,9 @@ const PeriodFormModal = ({
     setIsSubmitting(true)
     try {
       await onSubmit({
+        billingPeriodId: formData.billingPeriodId,
+        requireFunds: formData.requireFunds,
+        studentDateRanges: formData.studentDateRanges,
         startDate: formData.startDate,
         endDate: formData.endDate,
         registrationEnabled: formData.registrationEnabled,
@@ -427,6 +684,8 @@ const PeriodFormModal = ({
           ...entry,
           maxStudentCount: Number(entry.maxStudentCount || 0),
           allocatedCount: Number(entry.allocatedCount || 0),
+          startDay: entry.startDay || null,
+          endDay: entry.endDay || null,
         })),
         mealSlots: formData.mealSlots.map((slot) => ({
           name: slot.name.trim(),
@@ -541,13 +800,29 @@ const PeriodFormModal = ({
                 Rebate rules (short-term limits, advance notice) are no longer set per period. Manage them in Settings › Dining.
               </Alert>
               <Grid min={220} gap={4}>
+                <Field label="Semester" htmlFor="billingPeriodId" required help={semesterHelp}>
+                  <Select id="billingPeriodId" value={formData.billingPeriodId} options={semesterOptions}
+                    placeholder="Choose a semester"
+                    onChange={(e) => setFormData((p) => ({ ...p, billingPeriodId: e.target.value }))} />
+                </Field>
+              </Grid>
+              {semesterOptions.length === 0 && (
+                <Alert type="warning" icon>
+                  No semesters yet. Create one in Dining › Semesters first; every dining period belongs to a semester.
+                </Alert>
+              )}
+              <Grid min={220} gap={4}>
                 <Field label="Start Date" htmlFor="startDate" required>
                   <Input id="startDate" type="date" value={formData.startDate}
-                    onChange={(e) => setFormData((p) => ({ ...p, startDate: e.target.value }))} required />
+                    min={selectedSemester?.startDate ? toDateInputValue(selectedSemester.startDate) : undefined}
+                    max={selectedSemester?.endDate ? toDateInputValue(selectedSemester.endDate) : undefined}
+                    onChange={(e) => handleDateChange("startDate", e.target.value)} required />
                 </Field>
                 <Field label="End Date" htmlFor="endDate" required>
                   <Input id="endDate" type="date" value={formData.endDate}
-                    onChange={(e) => setFormData((p) => ({ ...p, endDate: e.target.value }))} required />
+                    min={formData.startDate || (selectedSemester?.startDate ? toDateInputValue(selectedSemester.startDate) : undefined)}
+                    max={selectedSemester?.endDate ? toDateInputValue(selectedSemester.endDate) : undefined}
+                    onChange={(e) => handleDateChange("endDate", e.target.value)} required />
                 </Field>
               </Grid>
               <Surface bg="var(--color-bg-secondary)" padding={4} radius="lg" border="1px solid var(--color-border-primary)">
@@ -621,9 +896,32 @@ const PeriodFormModal = ({
                     onChange={(e) => setFormData((p) => ({ ...p, dailyRate: e.target.value }))} />
                 </Field>
               </Grid>
+              <Surface bg="var(--color-bg-secondary)" padding={4} radius="lg" border="1px solid var(--color-border-primary)">
+                <HStack justify="between" align="start" gap={3}>
+                  <span style={{ flex: 1 }}>
+                    <Label htmlFor="requireFunds" style={{ cursor: "pointer" }}>Only students with enough funds</Label>
+                    <Text as="span" color="muted" size="sm" style={{ display: "block" }}>
+                      A student can be allocated only if their semester funds (institute + HCU, minus what earlier
+                      periods cost) cover every day of this period at the daily rate. Applies to self-selection,
+                      manual and bulk assignment, and auto-allocation.
+                    </Text>
+                  </span>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: "var(--spacing-2)", whiteSpace: "nowrap", cursor: "pointer" }}>
+                    <input
+                      id="requireFunds"
+                      type="checkbox"
+                      checked={formData.requireFunds}
+                      onChange={(e) => setFormData((p) => ({ ...p, requireFunds: e.target.checked }))}
+                    />
+                    <Text as="span" color="secondary" size="sm" weight="medium">
+                      {formData.requireFunds ? "On" : "Off"}
+                    </Text>
+                  </label>
+                </HStack>
+              </Surface>
               <Alert type="info" icon>
-                The period dates control when meals are verified. The daily rate is what each eligible student is
-                billed per day in this period (skipping approved-rebate days) — used by mess fee periods.
+                The period dates control when meals are verified. Each student is charged the daily rate for every day
+                they are in the mess (skipping approved-rebate days), from their semester funds.
               </Alert>
             </VStack>
           )}
@@ -676,6 +974,23 @@ const PeriodFormModal = ({
                                 Already allocated: {capacity?.allocatedCount}
                               </Text>
                             )}
+                            <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "var(--spacing-2)", marginTop: "var(--spacing-2)" }}>
+                              <span>
+                                <Label htmlFor={`serves-from-${caterer.id}`}>Serves from</Label>
+                                <Input id={`serves-from-${caterer.id}`} type="date" value={capacity?.startDay || ""}
+                                  min={formData.startDate || undefined} max={formData.endDate || undefined}
+                                  onChange={(e) => handleCatererDayChange(caterer.id, "startDay", e.target.value)} />
+                              </span>
+                              <span>
+                                <Label htmlFor={`serves-until-${caterer.id}`}>Serves until</Label>
+                                <Input id={`serves-until-${caterer.id}`} type="date" value={capacity?.endDay || ""}
+                                  min={formData.startDate || undefined} max={formData.endDate || undefined}
+                                  onChange={(e) => handleCatererDayChange(caterer.id, "endDay", e.target.value)} />
+                              </span>
+                            </span>
+                            <Text as="span" color="muted" size="xs">
+                              {capacity?.startDay || capacity?.endDay ? "Students on this caterer are charged only for these days." : "Leave empty for the whole period."}
+                            </Text>
                           </span>
                         )}
                       </span>
@@ -683,6 +998,23 @@ const PeriodFormModal = ({
                   )
                 })}
               </Grid>
+            </VStack>
+          )}
+
+          {/* STUDENT DATES */}
+          {activeTab === "students" && (
+            <VStack gap="small">
+              <Label>Students with their own dates</Label>
+              <Alert type="info" icon>
+                Everyone else is in the mess for the whole period. For a student who joins late or leaves early, list
+                their roll number with a start date, an end date, or both. They are charged only for those days.
+              </Alert>
+              <StudentDatesInput
+                rows={formData.studentDateRanges}
+                periodStart={formData.startDate}
+                periodEnd={formData.endDate}
+                onChange={(rows) => setFormData((p) => ({ ...p, studentDateRanges: rows }))}
+              />
             </VStack>
           )}
 

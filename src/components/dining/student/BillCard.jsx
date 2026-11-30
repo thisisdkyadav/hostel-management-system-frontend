@@ -31,10 +31,23 @@ const BillCard = ({ billingPeriods = [] }) => {
         {negative ? "You've been charged more than you paid in. Clear the dues with the dining office." : `What you paid in, minus what's been charged so far.${bill.clearance === "dues" ? "" : " Nothing is due."}`}
       </p>
       <dl className="sd-bill__sums">
-        <div>
-          <dt>Paid in</dt>
-          <dd>{formatCurrency(bill.allocatedAmount)}</dd>
-        </div>
+        {Number(bill.hcuAmount) > 0 ? (
+          <>
+            <div>
+              <dt>Semester fee</dt>
+              <dd>{formatCurrency(bill.instituteAmount)}</dd>
+            </div>
+            <div>
+              <dt>HCU payments</dt>
+              <dd>{formatCurrency(bill.hcuAmount)}</dd>
+            </div>
+          </>
+        ) : (
+          <div>
+            <dt>Paid in</dt>
+            <dd>{formatCurrency(bill.allocatedAmount)}</dd>
+          </div>
+        )}
         <div>
           <dt>Charged so far</dt>
           <dd>{formatCurrency(bill.totalCharged)}</dd>
@@ -48,15 +61,21 @@ const BillCard = ({ billingPeriods = [] }) => {
       )}
       {open && (
         <ul className="sd-bill__lines">
-          {(bill.perPeriod || []).map((row) => (
-            <li key={row.periodId}>
-              <span>
-                {formatRange(row.startDate, row.endDate)} · {pluralize(row.chargeableDays, "day")} × {formatCurrency(row.dailyRate)}
-                {row.rebateDays > 0 ? ` (${pluralize(row.rebateDays, "away day")} not charged)` : ""}
-              </span>
-              <strong>{formatCurrency(row.amount)}</strong>
-            </li>
-          ))}
+          {(bill.perPeriod || []).map((row) => {
+            // Charged so far for this period; the whole period's bill when it isn't over yet.
+            const soFar = row.toDate || row
+            const unfinished = soFar.totalDays < row.totalDays
+            return (
+              <li key={row.periodId}>
+                <span>
+                  {formatRange(row.startDate, row.endDate)} · {pluralize(soFar.chargeableDays, "day")} × {formatCurrency(row.dailyRate)}
+                  {soFar.rebateDays > 0 ? ` (${pluralize(soFar.rebateDays, "away day")} not charged)` : ""}
+                  {unfinished ? ` · whole period ${formatCurrency(row.amount)}` : ""}
+                </span>
+                <strong>{formatCurrency(soFar.amount)}</strong>
+              </li>
+            )
+          })}
           {earlier.map((item) => (
             <li key={item.id}>
               <span>

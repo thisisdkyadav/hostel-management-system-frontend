@@ -54,6 +54,8 @@ const PeriodDetailModal = ({ period, isOpen, onClose, onEdit, onToggleArchive })
         </HStack>
 
         <DetailSection title="Schedule" icon={CalendarClock} columns={2}>
+          <InfoRow label="Semester" value={period.semester?.name || "Not set"} />
+          <InfoRow label="Funds check" value={period.requireFunds ? "Only students with enough funds" : "Off"} />
           <InfoRow label="Period start" value={formatDate(period.startDate)} />
           <InfoRow label="Period end" value={formatDate(period.endDate)} />
           <InfoRow label="Allocation opens" value={formatDateTime(period.allocationStartAt)} />
@@ -74,6 +76,9 @@ const PeriodDetailModal = ({ period, isOpen, onClose, onEdit, onToggleArchive })
               <CapacityBar allocated={entry.allocatedCount} total={entry.maxStudentCount} size="sm" showLabel={false} />
               <Text as="div" size="xs" color="muted">
                 {entry.allocatedCount}/{entry.maxStudentCount} allocated
+                {(entry.startDay || entry.endDay) && (
+                  <> · serves {entry.startDay ? `from ${formatDate(entry.startDay)}` : "from the start"} {entry.endDay ? `until ${formatDate(entry.endDay)}` : "to the end"}</>
+                )}
               </Text>
             </VStack>
           ))}
@@ -88,6 +93,7 @@ const PeriodDetailModal = ({ period, isOpen, onClose, onEdit, onToggleArchive })
         <DetailSection title="Student eligibility" icon={Users} columns={2}>
           <InfoRow label="Mode" value={eligibilityLabel(period)} />
           <InfoRow label="Eligible students" value={period.eligibleStudentCount} />
+          <InfoRow label="Own dates" value={period.studentDateRanges?.length ? `${period.studentDateRanges.length} student${period.studentDateRanges.length === 1 ? "" : "s"}` : "None"} />
         </DetailSection>
 
         <DetailSection title="Allocation tags" icon={Tags}>

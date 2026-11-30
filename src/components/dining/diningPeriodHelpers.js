@@ -92,6 +92,8 @@ export const buildCapacityRows = (catererIds = [], capacities = []) => {
         catererId: getIdValue(entry?.catererId),
         maxStudentCount: normalizeCapacityValue(entry?.maxStudentCount),
         allocatedCount: Number(entry?.allocatedCount || 0),
+        startDay: entry?.startDay || null,
+        endDay: entry?.endDay || null,
       },
     ])
   )
@@ -118,6 +120,8 @@ export const normalizePeriod = (period = {}) => {
         maxStudentCount: Number(entry.maxStudentCount || 0),
         allocatedCount: Number(entry.allocatedCount || 0),
         remainingSeats: Number(entry.remainingSeats ?? Math.max(Number(entry.maxStudentCount || 0) - Number(entry.allocatedCount || 0), 0)),
+        startDay: entry.startDay || null,
+        endDay: entry.endDay || null,
       }))
     : []
 
@@ -125,6 +129,10 @@ export const normalizePeriod = (period = {}) => {
 
   return {
     id: period.id || period._id,
+    billingPeriodId: period.billingPeriodId ? String(period.billingPeriodId) : "",
+    semester: period.semester || null,
+    requireFunds: Boolean(period.requireFunds),
+    studentDateRanges: Array.isArray(period.studentDateRanges) ? period.studentDateRanges : [],
     startDate: period.startDate,
     endDate: period.endDate,
     registrationEnabled: period.registrationEnabled !== false,

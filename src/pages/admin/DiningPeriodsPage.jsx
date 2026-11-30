@@ -42,6 +42,7 @@ const DiningPeriodsPage = () => {
     return latest?.dailyRate ? { dailyRate: latest.dailyRate } : {}
   }, [periods])
   const [caterers, setCaterers] = useState([])
+  const [semesters, setSemesters] = useState([])
   const [searchTerm, setSearchTerm] = useState("")
   const [fetchArchive, setFetchArchive] = useState(false)
   const [feedback, setFeedback] = useState(null)
@@ -103,9 +104,20 @@ const DiningPeriodsPage = () => {
     }
   }
 
+  const fetchSemesters = async () => {
+    try {
+      const response = await adminApi.getDiningSemesterOptions()
+      setSemesters(Array.isArray(response) ? response : [])
+    } catch (error) {
+      console.error("Error fetching semesters:", error)
+      setSemesters([])
+    }
+  }
+
   useEffect(() => {
     fetchPeriods(false)
     fetchCaterers()
+    fetchSemesters()
   }, [])
 
   const handleArchiveToggle = () => {
@@ -271,6 +283,7 @@ const DiningPeriodsPage = () => {
         mode="create"
         initialData={createInitialData}
         caterers={caterers}
+        semesters={semesters}
         onClose={() => setShowAddModal(false)}
         onSubmit={handleAddPeriod}
       />
@@ -282,6 +295,7 @@ const DiningPeriodsPage = () => {
         mode="edit"
         initialData={editingPeriod || undefined}
         caterers={caterers}
+        semesters={semesters}
         onClose={() => setEditingPeriod(null)}
         onSubmit={handleUpdatePeriod}
         archiveAction={
