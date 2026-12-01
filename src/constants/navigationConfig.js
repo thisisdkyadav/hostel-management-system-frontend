@@ -56,6 +56,7 @@ import {
   Radio,
   CalendarCheck,
   Smartphone,
+  ReceiptIndianRupee,
 } from "lucide-react"
 
 // ============================================
@@ -301,6 +302,7 @@ export const getCatererNavItems = (handleLogout) => [
   { name: "Meal Records", icon: ClipboardList, section: "main", path: "/caterer/meal-records", routeKey: "route.caterer.mealRecords" },
   { name: "Menu", icon: ChefHat, section: "main", path: "/caterer/menu", routeKey: "route.caterer.menu" },
   { name: "Rebates", icon: CalendarOff, section: "main", path: "/caterer/rebates", routeKey: "route.caterer.rebates" },
+  { name: "Bills", icon: ReceiptIndianRupee, section: "main", path: "/caterer/bills", routeKey: "route.caterer.bills" },
   { name: "Live Feed", icon: Radio, section: "main", path: "/caterer/live", routeKey: "route.caterer.mealVerification", accent: "success", badge: { label: "Live", pulse: true } },
   createLogoutItem(handleLogout),
 ]

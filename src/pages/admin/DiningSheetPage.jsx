@@ -32,7 +32,11 @@ const flagsOf = (entry) => {
   if (entry.partial) flags.push({ code: "P", text: `Own dates: ${entry.partial.startDay ? `from ${dayLabel(entry.partial.startDay)}` : "from the start"} ${entry.partial.endDay ? `until ${dayLabel(entry.partial.endDay)}` : "to the end"}` })
   if (entry.movedMidPeriod) flags.push({ code: "M", text: "Changed caterer during the period" })
   if (entry.stoppedAfter) flags.push({ code: "S", text: `Stopped after ${dayLabel(entry.stoppedAfter)}` })
-  if (entry.unregistered) flags.push({ code: "A", text: "Auto-allocated: no rebates until marked registered" })
+  const pay = entry.catererPay?.basis
+  if (pay === "eaten") flags.push({ code: "A", text: `Auto-allocated: student billed every day (no rebates); caterer paid only for the ${entry.catererDays} days they ate` })
+  else if (entry.unregistered) flags.push({ code: "A", text: "Auto-allocated: no rebates until marked registered" })
+  if (pay === "from-day") flags.push({ code: "L", text: `Card taken late: caterer paid from ${dayLabel(entry.catererPay.fromDay)}${entry.catererPay.note ? ` (${entry.catererPay.note})` : ""}` })
+  if (pay === "none") flags.push({ code: "N", text: `No card taken: caterer not paid${entry.catererPay.note ? ` (${entry.catererPay.note})` : ""}` })
   return flags
 }
 
@@ -162,7 +166,7 @@ const buildPeriodColumns = (sheet, period) => {
     }))
     columns.push({
       key: `c-${caterer.id}-amount`,
-      label: "Bill",
+      label: "Student Bill",
       width: 88,
       align: "right",
       fill: "bill",
@@ -171,6 +175,18 @@ const buildPeriodColumns = (sheet, period) => {
       value: (r) => (part(r) ? part(r).amount : ""),
       total: () => money(catererTotal.amount),
       totalValue: () => catererTotal.amount || 0,
+    }, {
+      key: `c-${caterer.id}-caterer`,
+      label: "Caterer Bill",
+      width: 88,
+      align: "right",
+      fill: "bill",
+      group,
+      title: (r) => (part(r) ? `${part(r).catererDays} paid days${part(r).catererDays !== part(r).payableDays ? ` (student billed ${part(r).payableDays})` : ""}` : ""),
+      render: (r) => (part(r) ? money(part(r).catererAmount) : ""),
+      value: (r) => (part(r) ? part(r).catererAmount : ""),
+      total: () => money(catererTotal.catererAmount),
+      totalValue: () => catererTotal.catererAmount || 0,
     })
   })
 
@@ -199,6 +215,18 @@ const buildPeriodColumns = (sheet, period) => {
       value: (r) => r.periods[period.id]?.amount ?? "",
       total: () => money(total.amount),
       totalValue: () => total.amount || 0,
+    },
+    {
+      key: "t-caterer",
+      label: "Caterer Bill",
+      width: 96,
+      align: "right",
+      fill: "bill",
+      group: student,
+      render: (r) => money(r.periods[period.id]?.catererAmount),
+      value: (r) => r.periods[period.id]?.catererAmount ?? "",
+      total: () => money(total.catererAmount),
+      totalValue: () => total.catererAmount || 0,
     },
   )
   return columns
@@ -455,7 +483,9 @@ const DiningSheetPage = () => {
         <span><strong>P</strong> own dates</span>
         <span><strong>M</strong> changed caterer</span>
         <span><strong>S</strong> stopped early</span>
-        <span><strong>A</strong> auto-allocated (no rebates)</span>
+        <span><strong>A</strong> auto-allocated (caterer paid for days eaten)</span>
+        <span><strong>L</strong> card taken late</span>
+        <span><strong>N</strong> no card taken</span>
       </div>
 
       {sheetQuery.isLoading ? (

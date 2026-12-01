@@ -57,6 +57,14 @@ export const catererApi = {
   getRebates: (params = {}) => {
     return apiClient.get("/dining-caterer/rebates", { params }).then(unwrapStandardResponse)
   },
+
+  getBillOptions: () => {
+    return apiClient.get("/dining-caterer/bills/options").then(unwrapStandardResponse)
+  },
+
+  getBill: (params = {}) => {
+    return apiClient.get("/dining-caterer/bills", { params }).then(unwrapStandardResponse)
+  },
 }
 
 export default catererApi

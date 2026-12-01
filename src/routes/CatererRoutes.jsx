@@ -10,6 +10,7 @@ const DashboardPage = lazy(() => import("../pages/caterer/DashboardPage"))
 const MealVerificationPage = lazy(() => import("../pages/caterer/MealVerificationPage"))
 const MealRecordsPage = lazy(() => import("../pages/caterer/MealRecordsPage"))
 const RebatesPage = lazy(() => import("../pages/caterer/RebatesPage"))
+const BillsPage = lazy(() => import("../pages/caterer/BillsPage"))
 const DiningMenuPage = lazy(() => import("../pages/common/DiningMenuPage"))
 const LiveFeedPage = lazy(() => import("../pages/caterer/LiveFeedPage"))
 const DiningAllocationsPage = lazy(() => import("../pages/common/DiningAllocationsPage"))
@@ -48,6 +49,14 @@ const CatererRoutes = () => (
             element={
               <RouteAccessGuard routeKey="route.caterer.mealRecords" fallback={<NotFoundPage />}>
                 <MealRecordsPage />
+              </RouteAccessGuard>
+            }
+          />
+          <Route
+            path="bills"
+            element={
+              <RouteAccessGuard routeKey="route.caterer.bills" fallback={<NotFoundPage />}>
+                <BillsPage />
               </RouteAccessGuard>
             }
           />
