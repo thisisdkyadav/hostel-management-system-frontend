@@ -1,4 +1,4 @@
-import { createContext, useState, useContext, useEffect } from "react"
+import { createContext, useState, useContext, useEffect, useRef } from "react"
 import { Navigate, useLocation } from "react-router-dom"
 import { useQueryClient } from "@tanstack/react-query"
 import { authApi } from "../service"
@@ -156,7 +156,17 @@ export const AuthProvider = ({ children }) => {
     }
   }, [isOnline])
 
-  useEffect(() => { }, [user])
+  // Installed app (PWA): tell the server once per launch and user, so this login
+  // stays signed in for 60 days since last use (browser logins stay at 7).
+  const markedAppFor = useRef(null)
+  const userId = user?._id || user?.id || null
+  useEffect(() => {
+    if (!isStandalone || !userId || !isOnline || markedAppFor.current === userId) return
+    markedAppFor.current = userId
+    authApi.markAppSession().catch(() => {
+      markedAppFor.current = null
+    })
+  }, [isStandalone, userId, isOnline])
 
   const value = {
     user,

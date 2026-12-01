@@ -53,6 +53,11 @@ export const authApi = {
   /**
    * Logout current user
    */
+  /** The installed phone app (PWA) marks its login: it then lasts 60 days since last use instead of 7. */
+  markAppSession: () => {
+    return goApiClient.post("/auth/session/app", {}).then(unwrapStandardResponse)
+  },
+
   logout: () => {
     return goApiClient.get("/auth/logout").then(unwrapStandardResponse)
   },
