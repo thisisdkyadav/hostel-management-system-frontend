@@ -11,7 +11,7 @@ import TodayMeals from "@/components/dining/student/TodayMeals"
 import MealHistory from "@/components/dining/student/MealHistory"
 import MenuCard from "@/components/dining/student/MenuCard"
 import AwayCard from "@/components/dining/student/AwayCard"
-import BillCard from "@/components/dining/student/BillCard"
+import BillCard, { STUDENT_BILLS_VISIBLE } from "@/components/dining/student/BillCard"
 import TagAnswersCard from "@/components/dining/student/TagAnswersCard"
 import BioPhotoCard from "@/components/dining/student/BioPhotoCard"
 import { AwayModal, ChooseCatererModal, ConfirmCatererDialog } from "@/components/dining/student/DiningModals"
@@ -68,6 +68,7 @@ const DiningPage = () => {
     queryKey: queryKeys.dining.billing(),
     queryFn: () => studentApi.getDiningBilling(),
     retry: false,
+    enabled: STUDENT_BILLS_VISIBLE,
   })
 
   // Preference questions are a bonus card; if they fail to load it just stays hidden.
@@ -227,7 +228,7 @@ const DiningPage = () => {
             <aside className="sd-side">
               {!tagsNeedResponse && <TagAnswersCard items={tagItems} />}
               <AwayCard rebates={rebates} today={meals?.today || localTodayKey()} canRequest onRequest={() => setAwayOpen(true)} unregisteredPeriods={rebatesQuery.data?.rules?.unregisteredPeriods || []} />
-              <BillCard billingPeriods={billingPeriods} />
+              {STUDENT_BILLS_VISIBLE && <BillCard billingPeriods={billingPeriods} />}
               <BioPhotoCard />
             </aside>
           </div>

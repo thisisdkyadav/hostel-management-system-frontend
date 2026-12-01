@@ -3,6 +3,7 @@ import { queryKeys } from "../../lib/query"
 import { studentDiningPortalQuery, studentDiningTagsQuery } from "../dining/student/portalQuery"
 import { addDays, weekStartOf } from "../dining/menu/menuHelpers"
 import { localTodayKey } from "../dining/caterer/catererHelpers"
+import { STUDENT_BILLS_VISIBLE } from "@/components/dining/student/BillCard"
 
 /**
  * Every query the phone pages use, in one place, so the pages and the
@@ -79,7 +80,7 @@ export const complaintsListQuery = (status = "all") => ({
 export const complaintStatsQuery = () => ({ queryKey: queryKeys.complaints.stats(null), queryFn: () => complaintApi.getStats({}) })
 
 export const diningRebatesQuery = () => ({ queryKey: queryKeys.dining.rebates(), queryFn: () => studentApi.getDiningRebates() })
-export const diningBillingQuery = () => ({ queryKey: queryKeys.dining.billing(), queryFn: () => studentApi.getDiningBilling(), retry: false })
+export const diningBillingQuery = () => ({ queryKey: queryKeys.dining.billing(), queryFn: () => studentApi.getDiningBilling(), retry: false, enabled: STUDENT_BILLS_VISIBLE })
 export const diningTagsQuery = () => ({ ...studentDiningTagsQuery(), retry: false })
 export { studentDiningPortalQuery }
 
@@ -152,7 +153,7 @@ export const preloadEntries = (userId) => {
     { routeKey: "route.student.dining", query: mealsQuery() },
     { routeKey: "route.student.dining", query: studentDiningPortalQuery() },
     { routeKey: "route.student.dining", query: diningRebatesQuery() },
-    { routeKey: "route.student.dining", query: diningBillingQuery() },
+    ...(STUDENT_BILLS_VISIBLE ? [{ routeKey: "route.student.dining", query: diningBillingQuery() }] : []),
     { routeKey: "route.student.dining", query: diningTagsQuery() },
     { routeKey: "route.student.dining", query: menuWeekQuery(thisWeek) },
     { routeKey: "route.student.dining", query: menuWeekQuery(addDays(thisWeek, 7)) },

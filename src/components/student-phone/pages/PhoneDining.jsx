@@ -22,7 +22,7 @@ import {
 import { getErrorMessage } from "../../dining/diningPeriodHelpers";
 import PhoneMealHistory from "./PhoneMealHistory";
 import AwayCard from "../../dining/student/AwayCard";
-import BillCard from "../../dining/student/BillCard";
+import BillCard, { STUDENT_BILLS_VISIBLE } from "../../dining/student/BillCard";
 import TagAnswersCard from "../../dining/student/TagAnswersCard";
 import BioPhotoCard from "../../dining/student/BioPhotoCard";
 import {
@@ -78,7 +78,7 @@ const TABS = [
   { value: "menu", label: "Menu" },
   { value: "meals", label: "My meals" },
   { value: "rebates", label: "Rebates" },
-  { value: "bills", label: "Bills" },
+  ...(STUDENT_BILLS_VISIBLE ? [{ value: "bills", label: "Bills" }] : []),
 ];
 
 const MEAL_ICON = { ate: Check, missed: X, away: Plane, upcoming: Clock };
@@ -411,7 +411,7 @@ const PhoneDining = () => {
             mealsTab()
           ))}
         {tab === "rebates" && rebatesTab()}
-        {tab === "bills" && billsTab()}
+        {STUDENT_BILLS_VISIBLE && tab === "bills" && billsTab()}
 
         {choosing && canSelect && (
           <ChooseCatererModal

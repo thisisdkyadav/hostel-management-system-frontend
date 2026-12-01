@@ -5,6 +5,12 @@ import { formatRange, pluralize } from "../caterer/catererHelpers"
 import { useInPhoneShell } from "@/components/student-phone/phoneShellContext"
 import { clearanceTone, formatClearance, formatCurrency } from "../diningBillingHelpers"
 
+/**
+ * Students don't see their mess bill for now: the imported semester data is
+ * incomplete, so the bill would be wrong. Flip to true once the full bill is in.
+ */
+export const STUDENT_BILLS_VISIBLE = false
+
 /** The latest mess bill: what's left in big type, the sums underneath, the per-period math on demand. */
 const BillCard = ({ billingPeriods = [] }) => {
   const inPhone = useInPhoneShell()
