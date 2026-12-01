@@ -198,7 +198,7 @@ const DrawerBody = ({ student, tags, period, slots, caterers, palette, canManage
         <DetailSection title="Registration" icon={ShieldCheck}>
           <div className="al-registration">
             <Alert type="warning" icon>
-              Auto-allocated — didn't choose a caterer. Can't request rebates for this period.
+              Auto-allocated — didn't choose a caterer. Can't request rebates for this period; rebates the office adds still count.
             </Alert>
             {oversight && (
               <Button variant="secondary" onClick={runMarkRegistered} loading={markRegistered.isPending}>

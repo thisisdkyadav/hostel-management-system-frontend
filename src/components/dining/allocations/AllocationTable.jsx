@@ -151,7 +151,7 @@ const AllocationTable = ({
             <span className="al-student__name">{row.name || "Unnamed student"}</span>
             <span className="al-student__roll">{row.rollNumber || "No roll number"}</span>
             {row.unregistered && (
-              <span className="al-student__flag" title="Auto-allocated: did not choose a caterer. Cannot request rebates for this period.">
+              <span className="al-student__flag" title="Auto-allocated: did not choose a caterer. Cannot request rebates for this period; only rebates the office adds count.">
                 <StatusBadge tone="warning" showDot={false}>Unregistered</StatusBadge>
               </span>
             )}

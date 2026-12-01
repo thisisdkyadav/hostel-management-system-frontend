@@ -34,7 +34,7 @@ const StudentFacts = ({ student, period }) => {
       {(student.degree || student.department) && <span className="rc-tag">{[student.degree, student.department].filter(Boolean).join(" ")}</span>}
       {where(student) && <span className="rc-tag">{where(student)}</span>}
       {period && allocation && (
-        <span className="rc-tag" data-tone={allocation.unregistered ? "bad" : allocation.caterer ? "ok" : "warn"}>
+        <span className="rc-tag" data-tone={allocation.unregistered ? "warn" : allocation.caterer ? "ok" : "warn"}>
           {allocation.caterer ? `${allocation.caterer}${allocation.unregistered ? " (auto-allocated)" : ""}` : "No caterer"} · {periodText(period)}
         </span>
       )}

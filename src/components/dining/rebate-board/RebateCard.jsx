@@ -67,7 +67,7 @@ const facts = (rebate, period, placement) => {
   let caterer
   if (!period) caterer = { text: "No period yet", sub: "Counts once a period covers it", tone: "warn" }
   else if (!placement) caterer = { text: "—", sub: "No days in this period" }
-  else if (placement.caterer && placement.counted === false) caterer = { text: placement.caterer.name, sub: "Auto-allocated: not counted", tone: "bad" }
+  else if (placement.caterer && placement.counted === false) caterer = { text: placement.caterer.name, sub: "Auto-allocated: student-requested, not counted", tone: "bad" }
   else if (placement.caterer) caterer = { text: placement.caterer.name, sub: `${days(placement.dayCount)} off their count` }
   else caterer = { text: "No caterer yet", sub: "Counts once allocated", tone: "warn" }
 
