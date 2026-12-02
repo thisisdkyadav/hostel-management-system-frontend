@@ -7,8 +7,8 @@ import { date, labels } from "@/components/intern-accommodation/h4.format"
 import "@/components/intern-accommodation/h4.css"
 
 // Faculty approval of office-made intern requests, opened from the email
-// button. No login: the link is personal to the faculty. Approve is the
-// default, one click; sending back needs a reason.
+// button. No login: the link is personal to the faculty. The same decisions
+// as the portal: approve (one click), request modification or reject (reason).
 const nightsText = (n) => `${n} night${n === 1 ? "" : "s"}`
 
 function RequestRow({ request: r, selectable, checked, onToggle }) {
@@ -51,7 +51,7 @@ export default function InternAccommodationApprovalPage() {
     refetchOnWindowFocus: false,
   })
   const [unchecked, setUnchecked] = useState(() => new Set())
-  const [sendBack, setSendBack] = useState(false)
+  const [pendingAction, setPendingAction] = useState("")
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -63,6 +63,15 @@ export default function InternAccommodationApprovalPage() {
   const handled = requests.filter((r) => !r.pending)
   const selected = pending.filter((r) => !unchecked.has(r._id))
   const many = pending.length > 1
+  const studentsNotified = pending.some((r) => !r.studentEmailed)
+  const DONE_TEXT = {
+    approve: (n) =>
+      `Thank you. ${n === 1 ? "The request has" : `${n} requests have`} gone to the Chief Warden Office${studentsNotified ? `, and the ${n === 1 ? "student has" : "students have"} been emailed with you in copy` : ""}.`,
+    request_modification: (n) =>
+      `${n === 1 ? "The request has" : `${n} requests have`} been returned to the office with your reason for changes.`,
+    reject: (n) => `${n === 1 ? "The request has" : `${n} requests have`} been rejected.`,
+  }
+  const DONE_TITLE = { approve: "Approved", request_modification: "Returned for changes", reject: "Rejected" }
 
   const toggle = (id) =>
     setUnchecked((prev) => {
@@ -85,7 +94,7 @@ export default function InternAccommodationApprovalPage() {
       const ok = results.length - failed.length
       if (failed.length) setError(failed.map((x) => x.message).join(" "))
       if (ok) setDone({ action, count: ok })
-      setSendBack(false)
+      setPendingAction("")
       setReason("")
       setUnchecked(new Set())
       await query.refetch()
@@ -109,7 +118,7 @@ export default function InternAccommodationApprovalPage() {
               <Text size="sm" color="muted">
                 {data.creatorName || "The office"} requested hostel accommodation under your supervision
                 {data.facultyName ? ` (${data.facultyName})` : ""}. It goes to the Chief Warden Office once you
-                approve, and the student is emailed then.
+                approve{studentsNotified ? ", and the student is emailed then" : ""}.
               </Text>
             )}
           </VStack>
@@ -117,10 +126,8 @@ export default function InternAccommodationApprovalPage() {
           {query.isLoading && <Text>Loading…</Text>}
           {query.error && <Alert type="error" title="Link unavailable">{query.error.message}</Alert>}
           {done && (
-            <Alert type="success" title={done.action === "approve" ? "Approved" : "Sent back"}>
-              {done.action === "approve"
-                ? `Thank you. ${done.count === 1 ? "The request has" : `${done.count} requests have`} gone to the Chief Warden Office, and the ${done.count === 1 ? "student has" : "students have"} been emailed with you in copy.`
-                : `${done.count === 1 ? "The request has" : `${done.count} requests have`} been sent back to the office with your reason. The student has not been emailed.`}
+            <Alert type={done.action === "reject" ? "info" : "success"} title={DONE_TITLE[done.action]}>
+              {DONE_TEXT[done.action](done.count)}
             </Alert>
           )}
           {error && <Alert type="error">{error}</Alert>}
@@ -140,46 +147,45 @@ export default function InternAccommodationApprovalPage() {
           )}
 
           {pending.length > 0 &&
-            (sendBack ? (
+            (pendingAction ? (
               <VStack gap={3}>
+                <Text size="sm" weight="semibold">
+                  {pendingAction === "reject" ? "Reason for rejecting" : "What should the office change?"}
+                </Text>
                 <Textarea
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   rows={3}
-                  placeholder="What should the office correct? (required)"
+                  placeholder="Required"
                   autoFocus
                 />
                 <HStack gap={2} wrap>
                   <Button
-                    variant="danger"
-                    onClick={() => submit("send_back")}
+                    variant={pendingAction === "reject" ? "danger" : "primary"}
+                    onClick={() => submit(pendingAction)}
                     loading={busy}
                     disabled={busy || !reason.trim() || !selected.length}
                   >
-                    Send back{many ? ` ${selected.length}` : ""}
+                    {pendingAction === "reject" ? "Reject" : "Request modification"}
+                    {many ? ` (${selected.length})` : ""}
                   </Button>
-                  <Button variant="ghost" onClick={() => setSendBack(false)} disabled={busy}>
+                  <Button variant="secondary" onClick={() => setPendingAction("")} disabled={busy}>
                     Cancel
                   </Button>
                 </HStack>
               </VStack>
             ) : (
-              <VStack gap={2}>
-                <Button
-                  size="lg"
-                  fullWidth
-                  onClick={() => submit("approve")}
-                  loading={busy}
-                  disabled={busy || !selected.length}
-                >
+              <div className="h4-approve-actions">
+                <Button size="lg" onClick={() => submit("approve")} loading={busy} disabled={busy || !selected.length}>
                   {many ? `Approve ${selected.length} of ${pending.length}` : "Approve"}
                 </Button>
-                <HStack justify="center">
-                  <Button variant="ghost" size="sm" onClick={() => setSendBack(true)} disabled={busy}>
-                    Not approving? Send back to the office
-                  </Button>
-                </HStack>
-              </VStack>
+                <Button size="lg" variant="secondary" onClick={() => setPendingAction("request_modification")} disabled={busy || !selected.length}>
+                  Request modification
+                </Button>
+                <Button size="lg" variant="danger" onClick={() => setPendingAction("reject")} disabled={busy || !selected.length}>
+                  Reject
+                </Button>
+              </div>
             ))}
 
           {data && !pending.length && !done && (
