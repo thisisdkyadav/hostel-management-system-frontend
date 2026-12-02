@@ -21,6 +21,7 @@ import {
 
   CalendarOff,
   ClipboardList,
+  ClipboardPen,
   Search,
   Trophy,
   MessageCircle,
@@ -238,6 +239,7 @@ export const getAdminNavItems = (handleLogout, user = null) => {
     { name: "POR", icon: BadgeCheck, section: "main", path: "/admin/por", adminCategory: ADMIN_NAV_CATEGORY_STUDENT_AFFAIRS },
     { name: "Attendance", icon: CheckSquare, section: "main", path: "/admin/attendance", pathPattern: "^/admin/attendance(/.*)?$", adminCategory: ADMIN_NAV_CATEGORY_STUDENT_AFFAIRS },
     { name: "Expenditure", icon: Wallet, section: "main", path: "/admin/expenditure", routeKey: "route.admin.expenditure", pathPattern: "^/admin/expenditure(/.*)?$", adminCategory: ADMIN_NAV_CATEGORY_STUDENT_AFFAIRS },
+    { name: "Forms", icon: ClipboardPen, section: "main", path: "/admin/forms", routeKey: "route.admin.forms", pathPattern: "^/admin/forms(/.*)?$", adminCategory: ADMIN_NAV_CATEGORY_STUDENT_AFFAIRS, isNew: true, newUntil: new Date(2027, 1, 1), autoPin: true },
     { name: "Complaints", icon: ClipboardCheck, section: "main", path: "/admin/complaints", adminCategory: ADMIN_NAV_CATEGORY_HOSTELS },
     { name: "Leaves", icon: CalendarOff, section: "main", path: "/admin/leaves", adminCategory: ADMIN_NAV_CATEGORY_HOSTELS },
     { name: "Lost and Found", icon: Search, section: "main", path: "/admin/lost-and-found", adminCategory: ADMIN_NAV_CATEGORY_HOSTELS },
@@ -461,7 +463,8 @@ export const getStudentNavItems = (
   handleLogout,
   notificationsCount = 0,
   showOverallBestPerformer = false,
-  electionPortalState = null
+  electionPortalState = null,
+  pendingFormsCount = 0
 ) => [
   { name: "Dashboard", icon: LayoutDashboard, section: "main", path: "/student" },
   { name: "Complaints", icon: ClipboardCheck, section: "main", path: "/student/complaints" },
@@ -474,6 +477,7 @@ export const getStudentNavItems = (
   { name: "ID Card", icon: IdCard, section: "main", path: "/student/id-card" },
   { name: "Undertakings", icon: FileSignature, section: "main", path: "/student/undertakings" },
   { name: "POR", icon: BadgeCheck, section: "main", path: "/student/por" },
+  { name: "Forms", icon: ClipboardPen, section: "main", path: "/student/forms", pathPattern: "^/student/forms(/.*)?$", routeKey: "route.student.forms", isNew: true, newUntil: new Date(2027, 1, 1), ...(pendingFormsCount ? { badge: pendingFormsCount } : {}) },
   { name: "Dining", icon: UtensilsCrossed, section: "main", path: "/student/dining", routeKey: "route.student.dining", alwaysVisible: true },
   ...(showOverallBestPerformer ? [{ name: "Best Performer", icon: Trophy, section: "main", path: "/student/overall-best-performer" }] : []),
   ...(electionPortalState?.canAccessPortal ? [{

@@ -4,7 +4,9 @@ import useStudentPhone from "../components/student-phone/useStudentPhone"
 import { Outlet, useLocation } from "react-router-dom"
 import { useAuth } from "../contexts/AuthProvider"
 import { useEffect, useState } from "react"
-import { electionsApi, notificationApi, overallBestPerformerApi } from "../service"
+import { electionsApi, formsApi, notificationApi, overallBestPerformerApi } from "../service"
+import { useQuery } from "@tanstack/react-query"
+import { queryKeys } from "../lib/query"
 import { studentApi } from "../service/modules/student.api"
 import { useLogout } from "../hooks/useLogout"
 import { getStudentNavItems } from "../constants/navigationConfig"
@@ -26,6 +28,15 @@ const StudentLayout = () => {
   const [electionPortalState, setElectionPortalState] = useState(null)
   const [studentStatus, setStudentStatus] = useState(null)
   const [studentStatusLoading, setStudentStatusLoading] = useState(true)
+  // Forms waiting for this student's answer: a badge on the Forms nav item.
+  const myFormsQuery = useQuery({
+    queryKey: queryKeys.forms.mine(),
+    queryFn: () => formsApi.myForms(),
+    enabled: user?.role === "Student",
+    retry: false,
+    staleTime: 60_000,
+  })
+  const pendingFormsCount = (myFormsQuery.data?.forms || []).filter((form) => form.canRespond).length
 
   useEffect(() => {
     if (user?.role !== "Student") {
@@ -143,7 +154,8 @@ const StudentLayout = () => {
       handleLogout,
       notificationsCount,
       showOverallBestPerformer,
-      electionPortalState
+      electionPortalState,
+      pendingFormsCount
     )
   )
   // On a phone, the app frame shows straight away while the account is checked.

@@ -22,6 +22,18 @@ export const queryKeys = {
       "post-student-affairs-approvers",
     ],
   },
+  forms: {
+    all: ["forms"],
+    list: () => [...queryKeys.forms.all, "list"],
+    detail: (id) => [...queryKeys.forms.all, "detail", id],
+    audienceOptions: () => [...queryKeys.forms.all, "audience-options"],
+    responses: (id, params) => [...queryKeys.forms.all, "responses", id, params ?? {}],
+    response: (id, responseId) => [...queryKeys.forms.all, "response", id, responseId],
+    summary: (id) => [...queryKeys.forms.all, "summary", id],
+    audience: (id) => [...queryKeys.forms.all, "audience", id],
+    mine: () => [...queryKeys.forms.all, "mine"],
+    myForm: (id) => [...queryKeys.forms.all, "mine", id],
+  },
   complaints: {
     all: ["complaints"],
     list: (filters) => [...queryKeys.complaints.all, "list", filters ?? {}],

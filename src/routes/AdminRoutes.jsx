@@ -62,6 +62,8 @@ const AttendancePage = lazy(() => import("../pages/common/AttendancePage"))
 const AttendanceOccurrencePage = lazy(() => import("../pages/common/AttendanceOccurrencePage"))
 const ExpenditureManagementPage = lazy(() => import("../pages/common/ExpenditureManagementPage"))
 const ExpenditureOccurrencePage = lazy(() => import("../pages/common/ExpenditureOccurrencePage"))
+const FormsAdminPage = lazy(() => import("../pages/admin/FormsPage"))
+const FormDetailPage = lazy(() => import("../pages/admin/FormDetailPage"))
 
 // Warden pages (shared)
 const FeedbacksPage = lazy(() => import("../pages/warden/FeedbacksPage"))
@@ -219,6 +221,8 @@ const AdminRoutes = () => {
                 <Route path="attendance/:occurrenceId" element={guardRoute("route.admin.attendance", <AttendanceOccurrencePage basePath="/admin/attendance" />)} />
                 <Route path="expenditure" element={guardRoute("route.admin.expenditure", <ExpenditureManagementPage basePath="/admin/expenditure" />)} />
                 <Route path="expenditure/:occurrenceId" element={guardRoute("route.admin.expenditure", <ExpenditureOccurrencePage basePath="/admin/expenditure" />)} />
+                <Route path="forms" element={guardRoute("route.admin.forms", <FormsAdminPage />)} />
+                <Route path="forms/:formId" element={guardRoute("route.admin.forms", <FormDetailPage />)} />
                 <Route path="gymkhana-events" element={guardRoute("route.admin.gymkhanaEvents", <GymkhanaEventsPage />)} />
                 <Route path="mega-events" element={guardRoute("route.admin.megaEvents", <MegaEventsPage />)} />
                 <Route path="overall-best-performer" element={guardRoute("route.admin.overallBestPerformer", <OverallBestPerformerPage />)} />

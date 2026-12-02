@@ -9,6 +9,8 @@ const IDCardPage = lazy(() => import("../pages/student/IDCardPage"))
 const UndertakingsPage = lazy(() => import("../pages/student/UndertakingsPage"))
 const SecurityPage = lazy(() => import("../pages/student/SecurityPage"))
 const DiningPage = lazy(() => import("../pages/student/DiningPage"))
+const StudentFormsPage = lazy(() => import("../pages/student/FormsPage"))
+const FormFillPage = lazy(() => import("../pages/student/FormFillPage"))
 
 // Common pages
 const AccommodationPage = lazy(() => import("../pages/student/AccommodationPage"))
@@ -67,6 +69,22 @@ const StudentRoutes = () => (
             element={
               <RouteAccessGuard routeKey="route.student.dashboard" fallback={<NotFoundPage />}>
                 <StudentDashboard />
+              </RouteAccessGuard>
+            }
+          />
+          <Route
+            path="forms"
+            element={
+              <RouteAccessGuard routeKey="route.student.forms" fallback={<NotFoundPage />}>
+                <StudentFormsPage />
+              </RouteAccessGuard>
+            }
+          />
+          <Route
+            path="forms/:formId"
+            element={
+              <RouteAccessGuard routeKey="route.student.forms" fallback={<NotFoundPage />}>
+                <FormFillPage />
               </RouteAccessGuard>
             }
           />
