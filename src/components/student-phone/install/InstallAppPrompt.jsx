@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { CheckCircle2, Compass, Download, ExternalLink, Loader2, Menu, MoreHorizontal, MoreVertical, PlusSquare, Share, X } from "lucide-react"
+import { CheckCircle2, Clock, Compass, Download, ExternalLink, KeyRound, Loader2, Menu, MoreHorizontal, MoreVertical, PlusSquare, Share, X } from "lucide-react"
 import useSheetDrag from "../kit/useSheetDrag"
 import useLayer, { isLayerOpen } from "../kit/useLayer"
 import { isPhoneDevice } from "../phoneMode"
@@ -79,6 +79,24 @@ const IosSteps = ({ browser }) => {
     </ol>
   )
 }
+
+/** Why install: the app keeps you logged in far longer than the browser (server: 60 vs 7 days since last use). */
+const LoginPerk = () => (
+  <ul className="iap-perk" aria-label="How long you stay logged in">
+    <li className="iap-perk__row iap-perk__row--app">
+      <KeyRound size={18} aria-hidden="true" />
+      <span>
+        <b>App:</b> stay logged in for <strong>60 days</strong> after you last open it
+      </span>
+    </li>
+    <li className="iap-perk__row">
+      <Clock size={18} aria-hidden="true" />
+      <span>
+        <b>Browser:</b> logged out after <strong>7 days</strong> without use
+      </span>
+    </li>
+  </ul>
+)
 
 const appIcon = <img className="iap-icon" src="/pwa-192.png" alt="" width="56" height="56" />
 
@@ -292,9 +310,10 @@ const InstallAppPrompt = () => {
           {appIcon}
           <div>
             <h2 className="iap-title">You have the SMS app</h2>
-            <p className="iap-text">It opens full screen and remembers your login. Continue there?</p>
+            <p className="iap-text">It opens full screen. Continue there?</p>
           </div>
         </div>
+        <LoginPerk />
         {openTried && <p className="iap-note">Didn't switch? Open <b>SMS - IITI</b> from your home screen.</p>}
         <div className="iap-actions">
           {os === "android" ? (
@@ -320,11 +339,11 @@ const InstallAppPrompt = () => {
           <div>
             <h2 className="iap-title">Get the SMS app</h2>
             <p className="iap-text">
-              This browser can&apos;t install apps. Open SMS in <b>Chrome</b> to install it: one tap from your home screen, full screen, and you stay
-              logged in.
+              This browser can&apos;t install apps. Open SMS in <b>Chrome</b> to install it: one tap from your home screen, full screen.
             </p>
           </div>
         </div>
+        <LoginPerk />
         <ol className="iap-steps">
           <li>
             Tap <b>Open in Chrome</b> and log in there
@@ -368,9 +387,10 @@ const InstallAppPrompt = () => {
           {appIcon}
           <div>
             <h2 className="iap-title">Get the SMS app</h2>
-            <p className="iap-text">One tap from your home screen, full screen, and you stay logged in. Takes a few seconds.</p>
+            <p className="iap-text">One tap from your home screen, full screen. Takes a few seconds.</p>
           </div>
         </div>
+        <LoginPerk />
         {!canPrompt && steps}
         <div className="iap-actions">
           {canPrompt && (

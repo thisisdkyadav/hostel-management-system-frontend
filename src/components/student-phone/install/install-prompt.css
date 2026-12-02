@@ -181,3 +181,30 @@
 @media (prefers-reduced-motion: reduce) {
   .iap-btn--countdown::before { animation: none; opacity: 0.6; }
 }
+
+/* App vs browser login length: the app row is the highlight, the browser row the contrast. */
+.iap-perk {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 16px;
+  background: var(--color-bg-secondary);
+}
+.iap-perk__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--color-text-secondary);
+}
+.iap-perk__row svg { flex: none; margin-top: 1px; color: var(--color-text-muted); }
+.iap-perk__row b { color: var(--color-text-primary); }
+.iap-perk__row strong { white-space: nowrap; }
+.iap-perk__row--app { background: var(--color-primary-bg); color: var(--color-text-primary); }
+.iap-perk__row--app svg, .iap-perk__row--app strong { color: var(--color-primary); }
