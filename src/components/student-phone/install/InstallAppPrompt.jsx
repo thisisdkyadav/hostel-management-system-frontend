@@ -80,7 +80,7 @@ const IosSteps = ({ browser }) => {
   )
 }
 
-/** Why install: the app keeps you logged in far longer than the browser (server: 60 vs 7 days since last use). */
+/** Why install: the app keeps you logged in far longer than the browser (server: 60 days vs 24 hours since last use). */
 const LoginPerk = () => (
   <ul className="iap-perk" aria-label="How long you stay logged in">
     <li className="iap-perk__row iap-perk__row--app">
@@ -92,7 +92,7 @@ const LoginPerk = () => (
     <li className="iap-perk__row">
       <Clock size={18} aria-hidden="true" />
       <span>
-        <b>Browser:</b> logged out after <strong>7 days</strong> without use
+        <b>Browser:</b> logged out after <strong>24 hours</strong> without use
       </span>
     </li>
   </ul>
