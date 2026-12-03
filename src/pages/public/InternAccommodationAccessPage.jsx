@@ -17,10 +17,13 @@ const PHOTO_STEP = {
   Rejected: { type: "warning", text: "Your photo was not accepted. Please choose a new photo and submit it." },
   Approved: { type: "success", text: "Your photo is approved. Your hostel will allot your room." },
 }
+// Same list as the emails (backend h4.letters.js PHOTO_GUIDELINES): the face machines read this photo.
 const PHOTO_TIPS = [
-  "A recent photo facing the camera, with your full face visible",
-  "Good light and a plain background",
-  "No sunglasses, cap or mask; only you in the photo",
+  "A recent, clear photo of your face only (head and shoulders), looking straight at the camera",
+  "Neutral expression: no smiling, mouth closed, eyes open",
+  "Full face visible: hair away from the eyes; no sunglasses, cap, mask or headphones (spectacles are fine if there is no glare)",
+  "Even light on your face (no shadows or light from behind) and a plain background",
+  "Only you in the photo; not blurred, not a photo of a photo or of an ID card, no filters or edits",
   "PNG or JPG, up to 5 MB",
 ]
 
@@ -62,20 +65,27 @@ function MessPhoto({ request: r, token, onSaved }) {
       setBusy(false)
     }
   }
-  const canUpload = photo.status !== "Approved"
+  const canUpload = photo.status !== "Approved" || !!photo.updateRequested
   return (
     <VStack gap={3}>
       <Text size="sm">
         Your mess: <strong>{r.h4.caterer.name}</strong>
       </Text>
-      <Alert type={step.type}>
-        {step.text}
-        {photo.status === "Rejected" && photo.note ? ` Reason: ${photo.note}` : ""}
-      </Alert>
+      {photo.updateRequested ? (
+        <Alert type="warning">
+          <strong>The Chief Warden Office has asked for a new photo.</strong>
+          <span style={{ display: "block", whiteSpace: "pre-line", marginTop: 4 }}>{photo.updateRequested}</span>
+        </Alert>
+      ) : (
+        <Alert type={step.type}>
+          {step.text}
+          {photo.status === "Rejected" && photo.note ? ` Reason: ${photo.note}` : ""}
+        </Alert>
+      )}
       {error && <Alert type="error">{error}</Alert>}
       {(preview || photo.hasFile) && (
         <VStack gap={1}>
-          <Text size="xs" color="muted">{preview ? "Selected photo (not submitted yet)" : "Submitted photo"}</Text>
+          <Text size="xs" color="muted">{preview ? "Selected photo (not submitted yet)" : photo.updateRequested ? "Current photo" : "Submitted photo"}</Text>
           <img
             src={preview || h4AccessFileUrl(token, "photo", { v: r.h4.revision })}
             alt={preview ? "Selected photo" : "Your mess photo"}

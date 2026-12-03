@@ -31,6 +31,7 @@ import H4Timeline from "./H4Timeline"
 import H4RoomCheck from "./H4RoomCheck"
 import H4PaymentForm from "./H4PaymentForm"
 import H4ScheduleForm from "./H4ScheduleForm"
+import H4MessFace from "./H4MessFace"
 import { h4Bills, h4BillAction, h4BillParts } from "./h4.payments"
 
 // "Mess A · 1141 / 1200 students · 3 interns" so Accounts sees this month's load.
@@ -181,7 +182,7 @@ export default function H4Detail({ request: r, options, onClose, onRefresh, onEd
 
   const messBilled = r.h4.mess === "with"
   const photo = r.h4.messPhoto
-  const messReady = !messBilled || (!!r.h4.caterer && photo?.status === "Approved")
+  const messReady = !messBilled || (!!r.h4.caterer && (photo?.status === "Approved" || !!r.h4.dining?.faceStoredAt))
   const readyForRooms =
     !amendment &&
     options.role === "Hostel Supervisor" &&
@@ -397,18 +398,23 @@ export default function H4Detail({ request: r, options, onClose, onRefresh, onEd
               </DetailSection>
             )}
 
-            {messBilled && photo?.fileRef && (office || options.role === "Hostel Supervisor") && (
+            {messBilled && (photo?.fileRef || (office && r.h4.caterer && !closed)) && (office || options.role === "Hostel Supervisor") && (
               <DetailSection title="Mess photo" icon={Camera}>
                 <VStack gap={3}>
-                  <img
-                    src={h4FileUrl(r._id, "photo", { v: r.h4.revision })}
-                    alt={`Mess photo of ${r.applicantName}`}
-                    style={{ width: 200, maxWidth: "100%", borderRadius: "var(--radius-md)" }}
-                  />
-                  {photo.note && <Text size="xs">{photo.note}</Text>}
+                  {photo?.fileRef ? (
+                    <img
+                      src={h4FileUrl(r._id, "photo", { v: r.h4.revision })}
+                      alt={`Mess photo of ${r.applicantName}`}
+                      style={{ width: 200, maxWidth: "100%", borderRadius: "var(--radius-md)" }}
+                    />
+                  ) : (
+                    <Text size="sm" color="muted">The student hasn't uploaded a photo yet.</Text>
+                  )}
+                  {photo?.note && <Text size="xs">{photo.note}</Text>}
+                  {office && r.h4.caterer && !closed && <H4MessFace request={r} onRefresh={onRefresh} />}
                   {photoReview && (
                     <>
-                      <Text size="xs" color="muted">Approve if the photo is clear and shows the student's face.</Text>
+                      <Text size="xs" color="muted">Approve if the photo is clear and shows the student's face. Use Check on machine first to see if the face scanner can read it.</Text>
                       <Field label="Reason (to reject)">
                         <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
                       </Field>

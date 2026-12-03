@@ -11,6 +11,7 @@ export const h4Api = {
   list: (params) => apiClient.get(`${path}/requests`, { params }),
   stats: () => apiClient.get(`${path}/stats`),
   get: (id) => apiClient.get(`${path}/requests/${id}`),
+  photoStatus: (id) => apiClient.get(`${path}/requests/${id}/photo-status`),
   availability: (id) => apiClient.get(`${path}/requests/${id}/availability`),
   create: (body) => apiClient.post(`${path}/batches`, body),
   edit: (id, body) => apiClient.post(`${path}/requests/${id}/edit`, body),
