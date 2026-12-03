@@ -17,12 +17,14 @@ const BASES = {
   eaten: { label: "Auto-allocated", tone: "primary", explain: "The student never chose a caterer and was allocated to you. They are billed for every day, but you are paid only for the days they ate at least one meal." },
   "from-day": { label: "Card taken late", tone: "warning", explain: "Paid from the day the student took their mess card." },
   none: { label: "No card taken", tone: "danger", explain: "The student never took a mess card, so you are not paid for them." },
+  intern: { label: "Interns/PRJ", tone: "success", explain: "Interns and project students staying in H4 with mess. Paid for every day of the stay they paid for." },
 }
 
 const basisDetail = (row) => {
   if (row.basis === "eaten") return `Ate on ${row.eatenDays} of ${row.days} days`
   if (row.basis === "from-day") return row.fromDay ? `Card from ${shortDay(row.fromDay)}` : "Card date not set"
   if (row.basis === "none") return "Not paid"
+  if (row.basis === "intern") return `${row.days} day${row.days === 1 ? "" : "s"} of stay`
   return row.rebateDays ? `${row.rebateDays} rebate day${row.rebateDays === 1 ? "" : "s"}` : "No rebates"
 }
 
