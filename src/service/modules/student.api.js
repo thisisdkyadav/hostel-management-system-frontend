@@ -312,6 +312,35 @@ export const studentApi = {
   /**
    * Get the student's own meals: today meal by meal, and the last two weeks
    */
+  /** Pay and Eat: offers (periods, open days, caterers, rate) and the student's requests. */
+  getPayEat: () => {
+    return apiClient.get("/students/dining/pay-eat").then(unwrapStandardResponse)
+  },
+
+  /** The payment QR of a period that offers the student Pay and Eat (Blob). */
+  getPayEatQr: async (periodId) => {
+    return (await apiClient.download(`/students/dining/pay-eat/periods/${periodId}/qr`)).blob()
+  },
+
+  /** Upload the payment screenshot / PDF; returns { fileRef, contentType, fileName }. */
+  uploadPayEatProof: (file) => {
+    const form = new FormData()
+    form.append("file", file)
+    return apiClient.upload("/students/dining/pay-eat/proof", form).then(unwrapStandardResponse)
+  },
+
+  submitPayEat: (payload) => {
+    return apiClient.post("/students/dining/pay-eat", payload).then(unwrapStandardResponse)
+  },
+
+  cancelPayEat: (requestId) => {
+    return apiClient.delete(`/students/dining/pay-eat/${requestId}`).then(unwrapStandardResponse)
+  },
+
+  getPayEatProof: async (requestId) => {
+    return (await apiClient.download(`/students/dining/pay-eat/${requestId}/proof`)).blob()
+  },
+
   getDiningMeals: () => {
     return apiClient.get("/students/dining/meals").then(unwrapStandardResponse)
   },

@@ -26,6 +26,7 @@ const DiningLiveFeedPage = lazy(() => import("../pages/common/DiningLiveFeedPage
 const DiningAllocationsPage = lazy(() => import("../pages/common/DiningAllocationsPage"))
 // Yes/no student attributes (e.g. Jain food) and their answers.
 const DiningTagsPage = lazy(() => import("../pages/common/DiningTagsPage"))
+const DiningPayEatPage = lazy(() => import("../pages/common/DiningPayEatPage"))
 // What each kitchen serves: weekly menu, single-day changes, and the record of past weeks.
 const DiningMenuPage = lazy(() => import("../pages/common/DiningMenuPage"))
 // Students' face-scanner photo requests: approve sends the photo to EasyWDMS.
@@ -53,6 +54,7 @@ const DiningOfficeRoutes = () => (
           <Route path="bio-photos" element={guardRoute("route.admin.diningBioPhotos", <DiningBioPhotosPage />)} />
           <Route path="scanner-users" element={guardRoute("route.admin.diningScannerUsers", <DiningScannerUsersPage />)} />
           <Route path="dining-rebates" element={guardRoute("route.admin.diningRebates", <DiningRebatesPage />)} />
+          <Route path="pay-eat" element={guardRoute("route.admin.diningPayEat", <DiningPayEatPage />)} />
           <Route path="dining-billing" element={guardRoute("route.admin.diningBilling", <DiningSemesterBoardPage />)} />
           <Route path="dining-billing/all" element={guardRoute("route.admin.diningBilling", <DiningBillingPage />)} />
           <Route path="dining-billing/:billingPeriodId" element={guardRoute("route.admin.diningBilling", <DiningSemesterBoardPage />)} />

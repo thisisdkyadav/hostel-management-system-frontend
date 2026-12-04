@@ -14,6 +14,7 @@ import AwayCard from "@/components/dining/student/AwayCard"
 import BillCard, { STUDENT_BILLS_VISIBLE } from "@/components/dining/student/BillCard"
 import TagAnswersCard from "@/components/dining/student/TagAnswersCard"
 import BioPhotoCard from "@/components/dining/student/BioPhotoCard"
+import PayEatCard from "@/components/dining/student/PayEatCard"
 import { AwayModal, ChooseCatererModal, ConfirmCatererDialog } from "@/components/dining/student/DiningModals"
 import { autoAssignLine, needsResponse } from "@/components/dining/student/studentDiningHelpers"
 import useChooseCaterer from "@/components/dining/student/useChooseCaterer"
@@ -227,6 +228,7 @@ const DiningPage = () => {
 
             <aside className="sd-side">
               {!tagsNeedResponse && <TagAnswersCard items={tagItems} />}
+              <PayEatCard onMessage={setMessage} />
               <AwayCard rebates={rebates} today={meals?.today || localTodayKey()} canRequest onRequest={() => setAwayOpen(true)} unregisteredPeriods={rebatesQuery.data?.rules?.unregisteredPeriods || []} />
               {STUDENT_BILLS_VISIBLE && <BillCard billingPeriods={billingPeriods} />}
               <BioPhotoCard />

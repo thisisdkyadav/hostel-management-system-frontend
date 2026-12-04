@@ -59,6 +59,22 @@ const BillCard = ({ billingPeriods = [] }) => {
           <dd>{formatCurrency(bill.totalCharged)}</dd>
         </div>
       </dl>
+      {bill.payAndEat?.length > 0 && (
+        <>
+          <p className="sd-card__note">Pay and eat · paid separately, not from the balance above</p>
+          <ul className="sd-bill__lines">
+            {bill.payAndEat.map((row) => (
+              <li key={row.id}>
+                <span>
+                  {formatRange(row.fromKey, row.toKey)} · {pluralize(row.days, "day")} × {formatCurrency(row.dailyRate)}
+                  {row.catererName ? ` · ${row.catererName}` : ""}
+                </span>
+                <strong>{formatCurrency(row.amount)}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {(bill.perPeriod?.length > 0 || earlier.length > 0) && (
         <button type="button" className="sd-link" onClick={() => setOpen((value) => !value)} aria-expanded={open}>
           {open ? "Hide details" : "How is this worked out?"}

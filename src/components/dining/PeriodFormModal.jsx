@@ -84,7 +84,7 @@ const initialFormState = {
   tags: [],
 }
 
-const RollNumberCsvInput = ({ rollNumbers, onChange }) => {
+export const RollNumberCsvInput = ({ rollNumbers, onChange }) => {
   const [fileName, setFileName] = useState("")
   const [error, setError] = useState("")
   const fileInputRef = useRef(null)

@@ -130,6 +130,7 @@ export const queryKeys = {
     meals: () => [...queryKeys.dining.all, "meals"],
     menu: (params) => [...queryKeys.dining.all, "menu", params ?? {}],
     bioPhoto: () => [...queryKeys.dining.all, "bio-photo"],
+    payEat: () => [...queryKeys.dining.all, "pay-eat"],
   },
   lostAndFound: {
     all: ["lost-and-found"],

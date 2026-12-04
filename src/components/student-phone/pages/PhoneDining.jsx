@@ -25,6 +25,7 @@ import AwayCard from "../../dining/student/AwayCard";
 import BillCard, { STUDENT_BILLS_VISIBLE } from "../../dining/student/BillCard";
 import TagAnswersCard from "../../dining/student/TagAnswersCard";
 import BioPhotoCard from "../../dining/student/BioPhotoCard";
+import PayEatCard from "../../dining/student/PayEatCard";
 import {
   AwayModal,
   ChooseCatererModal,
@@ -276,6 +277,11 @@ const PhoneDining = () => {
           onRetry={() => rebatesQuery.refetch()}
         />
       )}
+      <PayEatCard
+        onMessage={(note) =>
+          note.type === "error" ? toast.error(note.text) : toast.success(note.text)
+        }
+      />
       <AwayCard
         rebates={rebates}
         today={meals?.today || localTodayKey()}
