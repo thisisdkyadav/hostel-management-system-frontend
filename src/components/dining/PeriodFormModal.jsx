@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { adminApi } from "@/service"
 import Papa from "papaparse"
 import { Alert, Button, ConfirmDialog, Field, FileInput, Grid, HStack, Input, Label, Modal, Select, Surface, Text, ToggleButtonGroup, VStack } from "hzero"
 import {
@@ -14,6 +15,7 @@ import {
   Sparkles,
   Tags,
   Trash2,
+  UserCheck,
   Users,
   UtensilsCrossed,
 } from "lucide-react"
@@ -33,14 +35,15 @@ import {
   toDateTimeInputValue,
 } from "./diningPeriodHelpers"
 import MealPlannerModal from "./meal-planner/MealPlannerModal"
+import PeriodEligibilityPanel from "./PeriodEligibilityPanel"
 import { summarizePlan } from "./meal-planner/mealPlanner"
 
 const FORM_TABS = [
   { id: "schedule", name: "Schedule", icon: <CalendarClock size={14} /> },
-  { id: "caterers", name: "Caterers", icon: <Users size={14} /> },
+  { id: "eligibility", name: "Eligibility", icon: <UserCheck size={14} /> },
+  { id: "caterers", name: "Caterers & seats", icon: <Users size={14} /> },
   { id: "students", name: "Student dates", icon: <CalendarRange size={14} /> },
   { id: "meals", name: "Meal Slots", icon: <UtensilsCrossed size={14} /> },
-  { id: "eligibility", name: "Eligibility", icon: <Users size={14} /> },
   { id: "tags", name: "Allocation tags", icon: <Tags size={14} /> },
 ]
 
@@ -403,6 +406,12 @@ const PeriodFormModal = ({
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [plannerOpen, setPlannerOpen] = useState(false)
   const [tagToRemove, setTagToRemove] = useState(null)
+  // Seats split evenly across the caterers from the eligible count (new periods: on).
+  const [splitEvenly, setSplitEvenly] = useState(true)
+  const [preview, setPreview] = useState(null)
+  const [previewFor, setPreviewFor] = useState("")
+  const [previewError, setPreviewError] = useState("")
+  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     if (!isOpen) return
@@ -444,7 +453,100 @@ const PeriodFormModal = ({
     setError("")
     setActiveTab("schedule")
     setIsSubmitting(false)
-  }, [initialData, isOpen])
+    // Editing keeps the saved seat numbers until the toggle is turned on.
+    setSplitEvenly(!isEdit)
+    setPreview(null)
+    setPreviewError("")
+    setPreviewFor("")
+  }, [initialData, isOpen, isEdit])
+
+  // Live eligibility counts (funds rule applied) for the draft period.
+  const periodId = getIdValue(initialData?.id || initialData?._id) || null
+  const previewPayload = {
+    periodId: isEdit ? periodId : null,
+    billingPeriodId: formData.billingPeriodId || null,
+    startDate: formData.startDate,
+    endDate: formData.endDate,
+    dailyRate: Number(formData.dailyRate || 0),
+    requireFunds: formData.requireFunds,
+    eligibilityMode: formData.eligibilityMode,
+    eligibleRollNumbers: formData.eligibilityMode === ELIGIBILITY_MODE_CUSTOM ? formData.eligibleRollNumbers : [],
+    studentDateRanges: formData.studentDateRanges,
+  }
+  const previewKey = isOpen && formData.startDate && formData.endDate && formData.startDate <= formData.endDate
+    ? JSON.stringify(previewPayload)
+    : ""
+
+  useEffect(() => {
+    if (!previewKey) return undefined
+    let cancelled = false
+    const timer = setTimeout(async () => {
+      try {
+        const data = await adminApi.previewDiningPeriodEligibility(JSON.parse(previewKey))
+        if (cancelled) return
+        setPreview(data)
+        setPreviewError("")
+        setPreviewFor(previewKey)
+      } catch (previewFailure) {
+        if (cancelled) return
+        setPreview(null)
+        setPreviewError(getErrorMessage(previewFailure, "Couldn't count the eligible students."))
+        setPreviewFor(previewKey)
+      }
+    }, 400)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [previewKey])
+
+  const previewLoading = Boolean(previewKey) && previewFor !== previewKey
+  const eligibleCount = preview ? Number(preview.mode?.eligible || 0) : null
+  const catererCount = formData.catererIds.length
+  const evenSeats = eligibleCount != null && catererCount > 0 ? Math.max(1, Math.ceil(eligibleCount / catererCount)) : null
+
+  // Split on: every caterer gets the same seats, ceil(eligible / caterers)
+  // (never below what a caterer already has). Derived, so the saved numbers
+  // come back when the toggle is turned off.
+  const seatsSplit = splitEvenly && evenSeats != null
+  const catererCapacities = seatsSplit
+    ? formData.catererCapacities.map((entry) => ({ ...entry, maxStudentCount: String(Math.max(evenSeats, Number(entry.allocatedCount || 0))) }))
+    : formData.catererCapacities
+
+  const exportEligible = async () => {
+    setExporting(true)
+    try {
+      const data = await adminApi.previewDiningPeriodEligibility({ ...previewPayload, includeStudents: true })
+      const columns = [
+        ["Roll number", "rollNumber"], ["Name", "name"], ["Email", "email"], ["Hostel", "hostel"],
+        ["Days in period", "days"], ["Needed for period", "required"],
+        ["Institute funds", "instituteAmount"], ["HCU funds", "hcuAmount"], ["Total funds", "funds"],
+        ["Charges after rebates", "charged"], ["Rebate days", "rebateDays"], ["Balance after rebates", "balance"],
+        ["Charges without rebates", "grossCharged"], ["Balance without rebates", "available"],
+      ]
+      const escape = (value) => {
+        const text = String(value ?? "")
+        return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+      }
+      const lines = [columns.map(([label]) => label).join(",")]
+      for (const row of (data.students || []).filter((entry) => entry.eligible)) {
+        lines.push(columns.map(([, key]) => escape(row[key])).join(","))
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement("a")
+      link.href = url
+      link.setAttribute("download", `dining_eligible_${formData.startDate}_to_${formData.endDate}.csv`)
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+    } catch (exportFailure) {
+      setError(getErrorMessage(exportFailure, "Couldn't export the eligible students."))
+    } finally {
+      setExporting(false)
+    }
+  }
 
   const handleCatererToggle = (catererId) => {
     setFormData((prev) => {
@@ -612,8 +714,11 @@ const PeriodFormModal = ({
     }
 
     if (formData.catererIds.length === 0) return fail("caterers", "Please select at least one caterer.")
-    if (formData.catererCapacities.some((entry) => Number(entry.maxStudentCount || 0) < 1))
+    if (catererCapacities.some((entry) => Number(entry.maxStudentCount || 0) < 1))
       return fail("caterers", "Each selected caterer must have a max student count of at least 1.")
+    const totalSeats = catererCapacities.reduce((sum, entry) => sum + Number(entry.maxStudentCount || 0), 0)
+    if (formData.registrationEnabled && eligibleCount != null && totalSeats < eligibleCount)
+      return fail("caterers", `Caterer seats (${totalSeats}) must cover the ${eligibleCount} eligible students. Turn on “Split seats evenly” or raise the seats.`)
     for (const entry of formData.catererCapacities) {
       const name = caterers.find((caterer) => caterer.id === entry.catererId)?.name || "A caterer"
       if ((entry.startDay && entry.startDay < formData.startDate) || (entry.endDay && entry.endDay > formData.endDate) ||
@@ -680,7 +785,7 @@ const PeriodFormModal = ({
               ? new Date(formData.autoAllocationAt).toISOString()
               : "",
         catererIds: formData.catererIds,
-        catererCapacities: formData.catererCapacities.map((entry) => ({
+        catererCapacities: catererCapacities.map((entry) => ({
           ...entry,
           maxStudentCount: Number(entry.maxStudentCount || 0),
           allocatedCount: Number(entry.allocatedCount || 0),
@@ -896,29 +1001,6 @@ const PeriodFormModal = ({
                     onChange={(e) => setFormData((p) => ({ ...p, dailyRate: e.target.value }))} />
                 </Field>
               </Grid>
-              <Surface bg="var(--color-bg-secondary)" padding={4} radius="lg" border="1px solid var(--color-border-primary)">
-                <HStack justify="between" align="start" gap={3}>
-                  <span style={{ flex: 1 }}>
-                    <Label htmlFor="requireFunds" style={{ cursor: "pointer" }}>Only students with enough funds</Label>
-                    <Text as="span" color="muted" size="sm" style={{ display: "block" }}>
-                      A student can be allocated only if their semester funds (institute + HCU, minus what earlier
-                      periods cost) cover every day of this period at the daily rate. Applies to self-selection,
-                      manual and bulk assignment, and auto-allocation.
-                    </Text>
-                  </span>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: "var(--spacing-2)", whiteSpace: "nowrap", cursor: "pointer" }}>
-                    <input
-                      id="requireFunds"
-                      type="checkbox"
-                      checked={formData.requireFunds}
-                      onChange={(e) => setFormData((p) => ({ ...p, requireFunds: e.target.checked }))}
-                    />
-                    <Text as="span" color="secondary" size="sm" weight="medium">
-                      {formData.requireFunds ? "On" : "Off"}
-                    </Text>
-                  </label>
-                </HStack>
-              </Surface>
               <Alert type="info" icon>
                 The period dates control when meals are verified. Each student is charged the daily rate for every day
                 they are in the mess (skipping approved-rebate days), from their semester funds.
@@ -929,13 +1011,32 @@ const PeriodFormModal = ({
           {/* CATERERS */}
           {activeTab === "caterers" && (
             <VStack gap="small">
-              <Label required>Allowed Caterers & Capacity</Label>
+              <Surface bg="var(--color-bg-secondary)" padding={4} radius="lg" border="1px solid var(--color-border-primary)">
+                <HStack justify="between" align="start" gap={3}>
+                  <span style={{ flex: 1 }}>
+                    <Label htmlFor="splitEvenly" style={{ cursor: "pointer" }}>Split seats evenly</Label>
+                    <Text as="span" color="muted" size="sm" style={{ display: "block" }}>
+                      {eligibleCount == null
+                        ? "Every caterer gets the same number of seats from the eligible count (see the Eligibility tab)."
+                        : catererCount === 0
+                          ? `${eligibleCount.toLocaleString("en-IN")} eligible students. Pick caterers below.`
+                          : `${eligibleCount.toLocaleString("en-IN")} eligible students ÷ ${catererCount} caterer${catererCount === 1 ? "" : "s"} = ${evenSeats.toLocaleString("en-IN")} seats each${evenSeats * catererCount > eligibleCount ? " (rounded up so every caterer has the same)" : ""}.`}
+                      {" "}Turn off to type the seats yourself.
+                    </Text>
+                  </span>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: "var(--spacing-2)", whiteSpace: "nowrap", cursor: "pointer" }}>
+                    <input id="splitEvenly" type="checkbox" checked={splitEvenly} onChange={(e) => setSplitEvenly(e.target.checked)} />
+                    <Text as="span" color="secondary" size="sm" weight="medium">{splitEvenly ? "On" : "Off"}</Text>
+                  </label>
+                </HStack>
+              </Surface>
+              <Label required>Allowed Caterers & Seats</Label>
               {noCaterers && (
                 <Alert type="warning" icon>No active caterers found. Add a caterer before creating a period.</Alert>
               )}
               <Grid min={240} gap={2}>
                 {caterers.map((caterer) => {
-                  const capacity = formData.catererCapacities.find((entry) => entry.catererId === caterer.id)
+                  const capacity = catererCapacities.find((entry) => entry.catererId === caterer.id)
                   const selected = formData.catererIds.includes(caterer.id)
                   return (
                     <div
@@ -966,6 +1067,7 @@ const PeriodFormModal = ({
                               type="number"
                               min="1"
                               value={capacity?.maxStudentCount ?? ""}
+                              disabled={seatsSplit}
                               onClick={(e) => e.stopPropagation()}
                               onChange={(e) => handleCapacityChange(caterer.id, e.target.value)}
                             />
@@ -1068,36 +1170,26 @@ const PeriodFormModal = ({
 
           {/* ELIGIBILITY */}
           {activeTab === "eligibility" && (
-            <VStack gap="small">
-              <Label required>Student Eligibility</Label>
-              <HStack gap="small" style={{ flexWrap: "wrap" }}>
-                <Button type="button" variant={formData.eligibilityMode === ELIGIBILITY_MODE_ALL_HOSTELLERS ? "primary" : "secondary"}
-                  onClick={() => handleEligibilityModeChange(ELIGIBILITY_MODE_ALL_HOSTELLERS)}>
-                  All Hostellers
-                </Button>
-                <Button type="button" variant={formData.eligibilityMode === ELIGIBILITY_MODE_ALL_ACTIVE ? "primary" : "secondary"}
-                  onClick={() => handleEligibilityModeChange(ELIGIBILITY_MODE_ALL_ACTIVE)}>
-                  All Active Students
-                </Button>
-                <Button type="button" variant={formData.eligibilityMode === ELIGIBILITY_MODE_CUSTOM ? "primary" : "secondary"}
-                  onClick={() => handleEligibilityModeChange(ELIGIBILITY_MODE_CUSTOM)}>
-                  Custom Roll Number CSV
-                </Button>
-              </HStack>
-              <Text color="muted" size="sm">
-                {formData.eligibilityMode === ELIGIBILITY_MODE_ALL_HOSTELLERS
-                  ? "Every active student except day scholars."
-                  : formData.eligibilityMode === ELIGIBILITY_MODE_ALL_ACTIVE
-                    ? "Every active student, day scholars included."
-                    : "Only the active students on the uploaded roll list."}
-              </Text>
-              {formData.eligibilityMode === ELIGIBILITY_MODE_CUSTOM && (
+            <PeriodEligibilityPanel
+              formData={formData}
+              onModeChange={handleEligibilityModeChange}
+              onRequireFundsChange={(checked) => setFormData((p) => ({ ...p, requireFunds: checked }))}
+              onRemoveRolls={(rolls) => {
+                const drop = new Set(rolls)
+                setFormData((p) => ({ ...p, eligibleRollNumbers: p.eligibleRollNumbers.filter((roll) => !drop.has(roll)) }))
+              }}
+              csvInput={
                 <RollNumberCsvInput
                   rollNumbers={formData.eligibleRollNumbers}
                   onChange={(rollNumbers) => setFormData((p) => ({ ...p, eligibleRollNumbers: rollNumbers }))}
                 />
-              )}
-            </VStack>
+              }
+              preview={preview}
+              loading={previewLoading}
+              error={previewError}
+              onExport={exportEligible}
+              exporting={exporting}
+            />
           )}
 
           {/* ALLOCATION TAGS */}

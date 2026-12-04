@@ -145,6 +145,14 @@ export const adminApi = {
     return apiClient.get("/admin/dining-periods/semesters").then(unwrapStandardResponse)
   },
 
+  /**
+   * Eligibility counts for a (draft) dining period, funds rule applied:
+   * { counts, mode, csv, students?, fundsChecked, rate, periodDays }.
+   */
+  previewDiningPeriodEligibility: (payload) => {
+    return apiClient.post("/admin/dining-periods/eligibility-preview", payload).then(unwrapStandardResponse)
+  },
+
   changeDiningPeriodArchiveStatus: (periodId, status) => {
     return apiClient.put(`/admin/dining-periods/${periodId}/archive`, { status }).then(unwrapStandardResponse)
   },
