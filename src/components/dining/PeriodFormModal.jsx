@@ -446,7 +446,8 @@ const PeriodFormModal = ({
       weekSchedule: Array.isArray(initialData.weekSchedule) ? initialData.weekSchedule : [],
       dateSchedule: Array.isArray(initialData.dateSchedule) ? initialData.dateSchedule : [],
       dailyRate: initialData.dailyRate != null && initialData.dailyRate !== "" ? String(initialData.dailyRate) : "",
-      eligibilityMode: initialData.eligibilityMode || ELIGIBILITY_MODE_ALL_ACTIVE,
+      // Dining is for hostellers: a new period starts on All Hostellers.
+      eligibilityMode: initialData.eligibilityMode || ELIGIBILITY_MODE_ALL_HOSTELLERS,
       eligibleRollNumbers: Array.isArray(initialData.eligibleRollNumbers) ? initialData.eligibleRollNumbers : [],
       tags: Array.isArray(initialData.tags) ? initialData.tags.map(makeTagRow) : [],
     })
